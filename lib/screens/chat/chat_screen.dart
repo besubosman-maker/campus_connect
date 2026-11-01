@@ -411,7 +411,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const Text(
-                    'Campus Peer',
+                    'Community Member',
                     style: TextStyle(fontSize: 11, color: Colors.grey),
                   ),
                 ],
@@ -449,7 +449,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Safety tip: Meet in public campus locations (Library, Student Center) for item exchanges.',
+                    'Safety tip: Meet in busy public places (Malls, Cafes, Stations) for item exchanges.',
                     style: TextStyle(fontSize: 11.5, color: Colors.amber.shade900),
                   ),
                 ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppConstants {
-  static const String appName = 'CampusConnect';
+  static const String appName = 'EthioConnect';
   static const String appTagline = 'Ethiopia Community Marketplace';
 
   // Ethiopian Currency Constants

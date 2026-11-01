@@ -65,13 +65,13 @@ class OrderService {
         toEmail: sellerEmail,
         toName: sellerName,
         fromName: buyerName,
-        subject: '[CampusConnect] New Order: $listingTitle from $buyerName',
+        subject: '[EthioConnect] New Order: $listingTitle from $buyerName',
         message: 'Hi $sellerName,\n\n'
-            'Student $buyerName wants to buy "$listingTitle" for \$${listingPrice.toStringAsFixed(2)}.\n\n'
+            'Buyer $buyerName wants to buy "$listingTitle" for \$${listingPrice.toStringAsFixed(2)}.\n\n'
             'Proposed Meetup Location: $meetupLocation\n'
             'Proposed Time: $meetupTime\n'
             'Note: ${buyerNote ?? "None"}\n\n'
-            'Open the CampusConnect app on your phone to accept the order!',
+            'Open the EthioConnect app on your phone to accept the order!',
       ).catchError((e) {
         debugPrint('Email alert notice: $e');
         return false;
@@ -118,12 +118,12 @@ class OrderService {
         toEmail: order.buyerEmail,
         toName: order.buyerName,
         fromName: order.sellerName,
-        subject: '[CampusConnect] Order Accepted: ${order.listingTitle}',
+        subject: '[EthioConnect] Order Accepted: ${order.listingTitle}',
         message: 'Hi ${order.buyerName},\n\n'
             'Great news! ${order.sellerName} accepted your order for "${order.listingTitle}".\n\n'
             'Meetup Location: ${order.meetupLocation}\n'
             'Meetup Time: ${order.meetupTime}\n\n'
-            'See you on campus!',
+            'See you at the meetup location!',
       ).catchError((e) => false);
     }
   }
@@ -188,13 +188,13 @@ class OrderService {
         toEmail: order.sellerEmail,
         toName: order.sellerName,
         fromName: order.buyerName,
-        subject: '[CampusConnect] Payment Proof Submitted for "${order.listingTitle}"',
+        subject: '[EthioConnect] Payment Proof Submitted for "${order.listingTitle}"',
         message: 'Hi ${order.sellerName},\n\n'
             '${order.buyerName} submitted payment proof for "${order.listingTitle}".\n'
             'Method: ${order.paymentMethod}\n'
             'Transaction Ref: ${transactionRef.trim()}\n\n'
             'Please check your Telebirr (127) or CBE SMS to confirm you received ETB ${order.listingPrice.toStringAsFixed(2)}.\n'
-            'Open the CampusConnect app on your phone to verify the payment!',
+            'Open the EthioConnect app on your phone to verify the payment!',
       ).catchError((e) => false);
     }
   }
@@ -213,12 +213,12 @@ class OrderService {
         toEmail: order.buyerEmail,
         toName: order.buyerName,
         fromName: order.sellerName,
-        subject: '[CampusConnect] Payment Verified for "${order.listingTitle}"',
+        subject: '[EthioConnect] Payment Verified for "${order.listingTitle}"',
         message: 'Hi ${order.buyerName},\n\n'
             'Great news! ${order.sellerName} verified and confirmed your payment of ETB ${order.listingPrice.toStringAsFixed(2)}.\n\n'
             'Meetup Location: ${order.meetupLocation}\n'
             'Meetup Time: ${order.meetupTime}\n\n'
-            'See you on campus to collect your item!',
+            'See you at the meetup location to collect your item!',
       ).catchError((e) => false);
     }
   }
@@ -240,7 +240,7 @@ class OrderService {
         toEmail: order.buyerEmail,
         toName: order.buyerName,
         fromName: order.sellerName,
-        subject: '[CampusConnect] Payment Not Received: "${order.listingTitle}"',
+        subject: '[EthioConnect] Payment Not Received: "${order.listingTitle}"',
         message: 'Hi ${order.buyerName},\n\n'
             '${order.sellerName} was unable to confirm your payment with the provided transaction reference (${order.transactionRef ?? "None"}).\n\n'
             'Seller Report: $finalReason\n\n'

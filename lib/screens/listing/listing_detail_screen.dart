@@ -216,9 +216,9 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     }
 
     final listing = _listing!;
-    final subject = '[CampusConnect] Inquiry about "${listing.title}"';
+    final subject = '[EthioConnect] Inquiry about "${listing.title}"';
     final body = 'Hi ${_seller!.name},\n\n'
-        'I am interested in buying your item "${listing.title}" on CampusConnect for ${AppConstants.currencySymbol}${listing.price.toStringAsFixed(2)}.\n\n'
+        'I am interested in buying your item "${listing.title}" on EthioConnect for ${AppConstants.currencySymbol}${listing.price.toStringAsFixed(2)}.\n\n'
         'Is it still available? I would like to arrange a meetup.\n\n'
         'Thanks!';
 

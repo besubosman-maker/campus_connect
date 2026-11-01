@@ -531,7 +531,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const Text('🇪🇹', style: TextStyle(fontSize: 12)),
                                   const SizedBox(width: 5),
                                   Text(
-                                    locale.isAmharic ? 'የኢትዮጵያ ካምፓስ ገበያ' : '#1 Ethiopian Campus Marketplace',
+                                    locale.isAmharic ? 'የኢትዮጵያ ማህበረሰብ ገበያ' : '#1 Ethiopian Community Marketplace',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11,
@@ -543,7 +543,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              locale.isAmharic ? 'በቀላሉ ይግዙና ይሽጡ 🎓' : 'Buy & Sell Across Campus 🎓',
+                              locale.isAmharic ? 'በቀላሉ ይግዙና ይሽጡ 🇪🇹' : 'Buy & Sell Across Ethiopia 🇪🇹',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 20,
@@ -554,8 +554,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(height: 4),
                             Text(
                               locale.isAmharic
-                                  ? 'ከተረጋገጡ ተማሪዎችና ሻጮች ጋር በቀጥታ ይደራደሩና ይገበያዩ'
-                                  : 'Connect with verified students, bargain live, and meet safely.',
+                                  ? 'ከተረጋገጡ አባላትና ሻጮች ጋር በቀጥታ ይደራደሩና ይገበያዩ'
+                                  : 'Connect with verified members, bargain live, and meet safely.',
                               style: TextStyle(
                                 color: Colors.white.withOpacity(0.85),
                                 fontSize: 12,
@@ -707,7 +707,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   Text(
                                     locale.isAmharic
                                         ? 'የሚፈልጉትን ዕቃና ባጀት ይለጥፉ፡ ሻጮች ያነጋግሩዎታል'
-                                        : 'Post your budget & campus peers will reach out!',
+                                        : 'Post your budget & community sellers will reach out!',
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: Colors.white.withOpacity(0.85),
@@ -863,7 +863,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (listingProvider.isLoading)
                   const SliverFillRemaining(
                     hasScrollBody: false,
-                    child: LoadingIndicator(message: 'Loading campus listings...'),
+                    child: LoadingIndicator(message: 'Loading marketplace listings...'),
                   )
                 else if (listingProvider.errorMessage != null)
                   SliverFillRemaining(
@@ -898,8 +898,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       icon: Icons.search_off_rounded,
                       title: 'No Listings Found',
                       message: listingProvider.searchQuery.isNotEmpty
-                          ? 'No campus items matched "${listingProvider.searchQuery}". Try different keywords.'
-                          : 'No items currently available in "${listingProvider.selectedCategory}". Be the first student to post!',
+                          ? 'No items matched "${listingProvider.searchQuery}". Try different keywords.'
+                          : 'No items currently available in "${listingProvider.selectedCategory}". Be the first to post!',
                       actionLabel: 'Post Listing',
                       onAction: () {
                         Navigator.push(

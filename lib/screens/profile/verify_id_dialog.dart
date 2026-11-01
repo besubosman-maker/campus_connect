@@ -22,15 +22,15 @@ class VerifyIdDialog extends StatefulWidget {
 class _VerifyIdDialogState extends State<VerifyIdDialog> {
   final ImagePicker _picker = ImagePicker();
   XFile? _selectedImage;
-  String _idType = 'University / Student ID';
+  String _idType = 'National ID (Fayda / ዲጂታል መታወቂያ)';
   final TextEditingController _idNumberController = TextEditingController();
   bool _isUploading = false;
 
   final List<String> _idTypes = [
-    'University / Student ID',
-    'Kebele ID Card',
     'National ID (Fayda / ዲጂታል መታወቂያ)',
+    'Kebele ID Card',
     'Passport / Driver License',
+    'University / Student ID',
   ];
 
   @override
@@ -147,7 +147,7 @@ class _VerifyIdDialogState extends State<VerifyIdDialog> {
                         ),
                         Text(
                           locale.isAmharic
-                              ? 'የተረጋገጠ ተማሪ/ሻጭ ባጅ ለማግኘት መታወቂያዎን ይላኩ'
+                              ? 'የተረጋገጠ አባል/ሻጭ ባጅ ለማግኘት መታወቂያዎን ይላኩ'
                               : 'Earn a verified badge to build high buyer trust',
                           style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
                         ),

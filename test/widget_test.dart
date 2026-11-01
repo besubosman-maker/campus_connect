@@ -31,6 +31,11 @@ void main() {
     expect(find.text('(12)'), findsOneWidget);
   });
 
+  test('AppConstants appName is EthioConnect and represents all Ethiopian communities', () {
+    expect(AppConstants.appName, 'EthioConnect');
+    expect(AppConstants.appTagline, 'Ethiopia Community Marketplace');
+  });
+
   test('AppConstants categories includes expected community categories', () {
     expect(AppConstants.categories, contains('Electronics & Phones'));
     expect(AppConstants.categories, contains('Home & Furniture'));

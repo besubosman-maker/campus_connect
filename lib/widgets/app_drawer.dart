@@ -45,12 +45,12 @@ class AppDrawer extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 // --- SECTION: MARKETPLACE ---
-                _buildSectionHeader('MARKETPLACE & CAMPUS'),
+                _buildSectionHeader('MARKETPLACE & COMMUNITIES'),
                 _buildDrawerItem(
                   icon: Icons.storefront_rounded,
                   iconColor: AppConstants.primaryColor,
                   title: locale.tr('browse'),
-                  subtitle: 'Explore campus textbooks, tech & dorm items',
+                  subtitle: 'Explore electronics, vehicles, home & fashion',
                   isSelected: currentTabIndex == 0,
                   onTap: () {
                     Navigator.pop(context);
@@ -61,7 +61,7 @@ class AppDrawer extends StatelessWidget {
                   icon: Icons.campaign_rounded,
                   iconColor: Colors.orange.shade800,
                   title: 'Wanted Board (ፈልጉልኝ)',
-                  subtitle: 'Post or find item requests on campus',
+                  subtitle: 'Post or find item requests across Ethiopia',
                   onTap: () {
                     Navigator.pop(context);
                     Navigator.push(
@@ -74,7 +74,7 @@ class AppDrawer extends StatelessWidget {
                   icon: Icons.add_circle_outline_rounded,
                   iconColor: const Color(0xFF059669),
                   title: locale.tr('sell_item'),
-                  subtitle: 'List an item for campus peers',
+                  subtitle: 'List an item for community buyers',
                   onTap: () {
                     Navigator.pop(context);
                     Navigator.push(
@@ -153,7 +153,7 @@ class AppDrawer extends StatelessWidget {
                   icon: Icons.person_rounded,
                   iconColor: AppConstants.primaryColor,
                   title: locale.tr('profile'),
-                  subtitle: 'Account details, ratings & student info',
+                  subtitle: 'Account details, ratings & profile info',
                   isSelected: currentTabIndex == 3,
                   onTap: () {
                     Navigator.pop(context);
@@ -168,12 +168,12 @@ class AppDrawer extends StatelessWidget {
                 _buildDrawerItem(
                   icon: Icons.verified_user_rounded,
                   iconColor: user?.isIdVerified == true ? Colors.green : Colors.orange.shade700,
-                  title: 'Student ID Verification',
+                  title: 'National / Kebele ID Verification',
                   subtitle: user?.isIdVerified == true
-                      ? 'Verified Student 🛡️'
+                      ? 'Verified Member 🛡️'
                       : (user?.idVerificationStatus == 'pending'
                           ? 'Verification Under Review ⏳'
-                          : 'Upload Kebele/Student ID'),
+                          : 'Upload National/Kebele ID'),
                   onTap: () {
                     Navigator.pop(context);
                     if (user != null) {
@@ -187,8 +187,8 @@ class AppDrawer extends StatelessWidget {
                 _buildDrawerItem(
                   icon: Icons.health_and_safety_outlined,
                   iconColor: Colors.teal,
-                  title: 'Campus Safety Guidelines',
-                  subtitle: 'Meetup spots, verification & scam safety',
+                  title: 'Community Safety Guidelines',
+                  subtitle: 'Meetup tips, verification & scam safety',
                   onTap: () {
                     Navigator.pop(context);
                     _showSafetyGuidelinesDialog(context);
@@ -289,11 +289,11 @@ class AppDrawer extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.school_rounded, size: 16, color: Colors.grey),
+                const Icon(Icons.hub_rounded, size: 16, color: Colors.grey),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'CampusConnect v1.0.0 • Ethiopian Campuses 🇪🇹',
+                    'EthioConnect v1.0.0 • Ethiopia Community Marketplace 🇪🇹',
                     style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                   ),
                 ),
@@ -377,7 +377,7 @@ class AppDrawer extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            user?.name ?? 'Campus Student',
+            user?.name ?? 'Community Member',
             style: const TextStyle(
               color: Colors.white,
               fontSize: 17,
@@ -386,7 +386,7 @@ class AppDrawer extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            user?.email ?? 'student@campus.edu.et',
+            user?.email ?? 'user@ethioconnect.et',
             style: TextStyle(
               color: Colors.white.withOpacity(0.85),
               fontSize: 12,
@@ -400,7 +400,7 @@ class AppDrawer extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
             ),
             child: const Text(
-              'Addis Ababa University • Main Campus 🇪🇹',
+              'Addis Ababa, Ethiopia 🇪🇹',
               style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500),
             ),
           ),
@@ -469,7 +469,7 @@ class AppDrawer extends StatelessWidget {
           children: [
             Icon(Icons.health_and_safety_rounded, color: Color(0xFF0D9488)),
             SizedBox(width: 8),
-            Text('Campus Safety (የደህንነት ደንቦች)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('Community Safety (የደህንነት ደንቦች)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
         content: const SingleChildScrollView(
@@ -478,17 +478,17 @@ class AppDrawer extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Protecting students on Ethiopian university campuses:',
+                'Safe trading tips for Ethiopian community marketplaces:',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
               SizedBox(height: 10),
-              Text('1. 📍 Always meet in public campus locations (e.g. University Library, Student Union, Main Gate).'),
+              Text('1. 📍 Always meet in busy public locations (e.g. Malls, Cafes, Stations, Banks).'),
               SizedBox(height: 8),
-              Text('2. 🔍 Inspect physical items (textbooks, laptops, electronics) thoroughly before verifying release of escrow payment.'),
+              Text('2. 🔍 Inspect physical items (phones, laptops, home goods) thoroughly before verifying release of payment.'),
               SizedBox(height: 8),
               Text('3. 💳 Use in-app Telebirr, CBE, or Chapa payment verification so funds are protected.'),
               SizedBox(height: 8),
-              Text('4. 🛡️ Check if the seller has a verified student badge before agreeing to large transactions.'),
+              Text('4. 🛡️ Check if the seller has a verified member badge 🛡️ before making transactions.'),
               SizedBox(height: 8),
               Text('5. 🚩 Use the flag icon in chat or on listings to report any suspicious activity immediately.'),
             ],
@@ -510,7 +510,7 @@ class AppDrawer extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Sign Out (ውጣ)?'),
-        content: const Text('Are you sure you want to sign out from CampusConnect on this device?'),
+        content: const Text('Are you sure you want to sign out from EthioConnect on this device?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),

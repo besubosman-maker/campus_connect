@@ -64,7 +64,7 @@ class ChapaService {
     final payload = {
       'amount': order.listingPrice.toStringAsFixed(2),
       'currency': 'ETB',
-      'email': buyer.email.isNotEmpty ? buyer.email : 'buyer@campusconnect.et',
+      'email': buyer.email.isNotEmpty ? buyer.email : 'buyer@ethioconnect.et',
       'first_name': firstName,
       'last_name': lastName,
       'phone_number': phone,
@@ -72,7 +72,7 @@ class ChapaService {
       'callback_url': 'https://api.chapa.co/v1/transaction/verify/$txRef',
       'return_url': 'https://chapa.co',
       'customization': {
-        'title': 'CampusConnect Marketplace',
+        'title': 'EthioConnect Marketplace',
         'description': 'Payment for "${order.listingTitle}" (ETB ${order.listingPrice.toStringAsFixed(2)})',
       },
     };
