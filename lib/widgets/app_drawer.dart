@@ -47,6 +47,16 @@ class AppDrawer extends StatelessWidget {
                 // --- SECTION: MARKETPLACE ---
                 _buildSectionHeader('MARKETPLACE & COMMUNITIES'),
                 _buildDrawerItem(
+                  icon: Icons.play_circle_fill_rounded,
+                  iconColor: AppConstants.secondaryColor,
+                  title: 'TikTok Reels Feed (ቲክቶክ ገጽታ)',
+                  subtitle: 'Full-screen vertical swipe discovery',
+                  onTap: () {
+                    Navigator.pop(context);
+                    onSelectTab?.call(0);
+                  },
+                ),
+                _buildDrawerItem(
                   icon: Icons.storefront_rounded,
                   iconColor: AppConstants.primaryColor,
                   title: locale.tr('browse'),

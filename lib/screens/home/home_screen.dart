@@ -26,6 +26,7 @@ import '../../services/notification_service.dart';
 import '../../widgets/app_drawer.dart';
 import '../admin/admin_login_screen.dart';
 import '../profile/verify_id_dialog.dart';
+import '../../widgets/tiktok_style_feed.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -36,6 +37,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentTabIndex = 0;
+  bool _isTikTokMode = true; // TikTok style discovery feed mode
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ChatService _chatService = ChatService();
@@ -68,7 +70,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     // Navigation pages
     final pages = [
-      _buildBrowseTab(),
+      _isTikTokMode
+          ? TikTokStyleFeed(onToggleToGrid: () => setState(() => _isTikTokMode = false))
+          : _buildBrowseTab(),
       const ChatListScreen(),
       const MyListingsScreen(),
       const ProfileScreen(),
@@ -108,9 +112,12 @@ class _HomeScreenState extends State<HomeScreen> {
             indicatorColor: AppConstants.primaryColor.withOpacity(0.15),
             destinations: [
               NavigationDestination(
-                icon: const Icon(Icons.storefront_outlined),
-                selectedIcon: const Icon(Icons.storefront, color: AppConstants.primaryColor),
-                label: locale.tr('browse'),
+                icon: Icon(_isTikTokMode ? Icons.movie_filter_outlined : Icons.storefront_outlined),
+                selectedIcon: Icon(
+                  _isTikTokMode ? Icons.movie_filter_rounded : Icons.storefront,
+                  color: AppConstants.primaryColor,
+                ),
+                label: _isTikTokMode ? 'TikTok Feed' : locale.tr('browse'),
               ),
               NavigationDestination(
                 icon: Badge(
@@ -334,6 +341,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     },
                   );
+                },
+              ),
+              IconButton(
+                icon: const Icon(Icons.play_circle_fill_rounded, color: AppConstants.secondaryColor, size: 26),
+                tooltip: 'Switch to TikTok Feed (ቲክቶክ ገጽታ)',
+                onPressed: () {
+                  setState(() {
+                    _isTikTokMode = true;
+                  });
                 },
               ),
               // Top Quick Menu Bar dropdown
