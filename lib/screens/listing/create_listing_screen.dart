@@ -233,7 +233,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   }
 
   void _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please check Title (4+ chars), Price, and Description (10+ chars).'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
 
     final hasVideo = _newVideoFile != null || (_videoUrl != null && _videoUrl!.trim().isNotEmpty);
     if (_existingImageUrls.isEmpty && _newImages.isEmpty && !hasVideo) {
@@ -249,10 +257,16 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final listingProvider = Provider.of<ListingProvider>(context, listen: false);
 
+    if (auth.userModel == null && auth.firebaseUser != null) {
+      await auth.refreshProfile();
+    }
+
     if (auth.userModel == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You must be logged in to post')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('You must be logged in to post')),
+        );
+      }
       return;
     }
 
@@ -261,57 +275,66 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     });
 
     final price = double.tryParse(_priceController.text.trim()) ?? 0.0;
+    bool success = false;
+    String? failureMessage;
 
-    bool success;
-    if (widget.existingListing != null) {
-      success = await listingProvider.updateListing(
-        id: widget.existingListing!.id,
-        title: _titleController.text.trim(),
-        description: _descriptionController.text.trim(),
-        price: price,
-        category: _selectedCategory,
-        images: _existingImageUrls,
-        newImages: _newImages,
-        newVideoFile: _newVideoFile,
-        videoUrl: _videoUrl,
-        clearVideo: _clearExistingVideo,
-      );
-    } else {
-      success = await listingProvider.createListing(
-        sellerId: auth.userModel!.uid,
-        title: _titleController.text.trim(),
-        description: _descriptionController.text.trim(),
-        price: price,
-        category: _selectedCategory,
-        images: _newImages,
-        videoFile: _newVideoFile,
-        videoUrl: _videoUrl,
-      );
-    }
-
-    if (mounted) {
-      setState(() {
-        _isSubmitting = false;
-      });
-
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(widget.existingListing != null
-                ? 'Listing updated successfully!'
-                : 'Listing posted successfully!'),
-            backgroundColor: Colors.green,
-          ),
+    try {
+      if (widget.existingListing != null) {
+        success = await listingProvider.updateListing(
+          id: widget.existingListing!.id,
+          title: _titleController.text.trim(),
+          description: _descriptionController.text.trim(),
+          price: price,
+          category: _selectedCategory,
+          images: _existingImageUrls,
+          newImages: _newImages,
+          newVideoFile: _newVideoFile,
+          videoUrl: _videoUrl,
+          clearVideo: _clearExistingVideo,
         );
-        Navigator.pop(context, true);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(listingProvider.errorMessage ?? 'Submission failed'),
-            backgroundColor: Colors.redAccent,
-          ),
+        success = await listingProvider.createListing(
+          sellerId: auth.userModel!.uid,
+          title: _titleController.text.trim(),
+          description: _descriptionController.text.trim(),
+          price: price,
+          category: _selectedCategory,
+          images: _newImages,
+          videoFile: _newVideoFile,
+          videoUrl: _videoUrl,
         );
       }
+      failureMessage = listingProvider.errorMessage;
+    } catch (e) {
+      success = false;
+      failureMessage = e.toString().replaceFirst('Exception: ', '');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+
+    if (!mounted) return;
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(widget.existingListing != null
+              ? 'Listing updated successfully!'
+              : 'Listing posted successfully!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      Navigator.pop(context, true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(failureMessage ?? 'Submission failed'),
+          backgroundColor: Colors.redAccent,
+          duration: const Duration(seconds: 5),
+        ),
+      );
     }
   }
 

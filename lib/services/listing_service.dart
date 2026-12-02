@@ -102,22 +102,24 @@ class ListingService {
     }
   }
 
-  /// Shared helper to upload a binary file to Firebase Storage (with fallback bucket).
+  /// Shared helper to upload a binary file to Firebase Storage (with fast fail on Spark plan).
   Future<String?> _uploadToFirebaseStorage({
     required String path,
     required XFile file,
     required String contentType,
   }) async {
     final metadata = SettableMetadata(contentType: contentType);
+    const uploadTimeout = Duration(seconds: 6);
     try {
+      _storage.setMaxUploadRetryTime(const Duration(seconds: 4));
       final storageRef = _storage.ref().child(path);
       if (kIsWeb) {
         final bytes = await file.readAsBytes();
-        await storageRef.putData(bytes, metadata);
+        await storageRef.putData(bytes, metadata).timeout(uploadTimeout);
       } else {
-        await storageRef.putFile(File(file.path), metadata);
+        await storageRef.putFile(File(file.path), metadata).timeout(uploadTimeout);
       }
-      return await storageRef.getDownloadURL();
+      return await storageRef.getDownloadURL().timeout(uploadTimeout);
     } on FirebaseException catch (e) {
       if (e.code == 'object-not-found' || e.code == 'bucket-not-found') {
         try {
@@ -126,14 +128,15 @@ class ListingService {
               ? 'campusconnect-486c9.firebasestorage.app'
               : 'campusconnect-486c9.appspot.com';
           final fallbackStorage = FirebaseStorage.instanceFor(bucket: fallbackBucket);
+          fallbackStorage.setMaxUploadRetryTime(const Duration(seconds: 4));
           final altRef = fallbackStorage.ref().child(path);
           if (kIsWeb) {
             final bytes = await file.readAsBytes();
-            await altRef.putData(bytes, metadata);
+            await altRef.putData(bytes, metadata).timeout(uploadTimeout);
           } else {
-            await altRef.putFile(File(file.path), metadata);
+            await altRef.putFile(File(file.path), metadata).timeout(uploadTimeout);
           }
-          return await altRef.getDownloadURL();
+          return await altRef.getDownloadURL().timeout(uploadTimeout);
         } catch (_) {}
       }
     } catch (_) {}

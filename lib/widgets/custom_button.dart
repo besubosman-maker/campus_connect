@@ -81,8 +81,10 @@ class CustomButton extends StatelessWidget {
       height: buttonHeight,
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: onPressed == null || isLoading ? null : effectiveGradient,
-        color: effectiveGradient == null ? (onPressed == null ? Colors.grey.shade400 : primary) : null,
+        gradient: onPressed == null ? null : effectiveGradient,
+        color: onPressed == null
+            ? Colors.grey.shade400
+            : (effectiveGradient == null ? primary : null),
         borderRadius: BorderRadius.circular(14),
         boxShadow: onPressed == null || isLoading
             ? null
