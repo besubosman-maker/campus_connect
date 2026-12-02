@@ -26,6 +26,7 @@ import '../../services/question_service.dart';
 import '../../services/notification_service.dart';
 import 'make_offer_dialog.dart';
 import '../../widgets/report_dialog.dart';
+import '../../widgets/tiktok_video_player.dart';
 
 class ListingDetailScreen extends StatefulWidget {
   final String listingId;
@@ -1062,8 +1063,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Image Carousel
-                  if (listing.images.isNotEmpty)
+                  // Media Carousel (Video Reel + Images)
+                  if (listing.hasVideo || listing.images.isNotEmpty)
                     SizedBox(
                       height: 300,
                       child: Stack(
@@ -1071,15 +1072,22 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                           ClipRRect(
                             borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
                             child: PageView.builder(
-                              itemCount: listing.images.length,
+                              itemCount: (listing.hasVideo ? 1 : 0) + listing.images.length,
                               onPageChanged: (index) {
                                 setState(() {
                                   _currentImageIndex = index;
                                 });
                               },
                               itemBuilder: (context, index) {
+                                if (listing.hasVideo && index == 0) {
+                                  return TikTokVideoPlayer(
+                                    videoUrl: listing.videoUrl!,
+                                    compactControls: true,
+                                  );
+                                }
+                                final imgIdx = listing.hasVideo ? index - 1 : index;
                                 return AppImageHelper.buildImage(
-                                  imageUrl: listing.images[index],
+                                  imageUrl: listing.images[imgIdx],
                                   fit: BoxFit.cover,
                                   width: double.infinity,
                                   placeholder: Container(
@@ -1096,7 +1104,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                           ),
 
                           // Indicator Dots
-                          if (listing.images.length > 1)
+                          if (((listing.hasVideo ? 1 : 0) + listing.images.length) > 1)
                             Positioned(
                               bottom: 14,
                               left: 0,
@@ -1104,7 +1112,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: List.generate(
-                                  listing.images.length,
+                                  (listing.hasVideo ? 1 : 0) + listing.images.length,
                                   (dotIndex) => AnimatedContainer(
                                     duration: const Duration(milliseconds: 250),
                                     margin: const EdgeInsets.symmetric(horizontal: 3),

@@ -135,8 +135,11 @@ class ListingProvider extends ChangeNotifier {
     required double price,
     required String category,
     required List<XFile> images,
+    XFile? videoFile,
+    String? videoUrl,
   }) async {
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
     try {
       final newListing = await _listingService.createListing(
@@ -146,6 +149,8 @@ class ListingProvider extends ChangeNotifier {
         price: price,
         category: category,
         imageFiles: images,
+        videoFile: videoFile,
+        videoUrl: videoUrl,
       );
       _listings.insert(0, newListing);
       _isLoading = false;
@@ -167,8 +172,12 @@ class ListingProvider extends ChangeNotifier {
     required String category,
     required List<String> images,
     List<XFile>? newImages,
+    XFile? newVideoFile,
+    String? videoUrl,
+    bool clearVideo = false,
   }) async {
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
     try {
       await _listingService.updateListing(
@@ -179,6 +188,9 @@ class ListingProvider extends ChangeNotifier {
         category: category,
         images: images,
         newImageFiles: newImages,
+        newVideoFile: newVideoFile,
+        videoUrl: videoUrl,
+        clearVideo: clearVideo,
       );
       await fetchInitialListings();
       return true;

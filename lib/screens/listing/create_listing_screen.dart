@@ -30,6 +30,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   String _selectedCategory = 'Electronics & Phones';
   final List<XFile> _newImages = [];
   List<String> _existingImageUrls = [];
+  XFile? _newVideoFile;
+  String? _videoUrl;
+  bool _clearExistingVideo = false;
   bool _isSubmitting = false;
 
   @override
@@ -42,6 +45,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       _descriptionController.text = listing.description;
       _selectedCategory = listing.category;
       _existingImageUrls = List<String>.from(listing.images);
+      _videoUrl = listing.videoUrl;
     }
   }
 
@@ -127,13 +131,115 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     );
   }
 
+  Future<void> _pickVideo(ImageSource source) async {
+    try {
+      final XFile? picked = await _picker.pickVideo(
+        source: source,
+        maxDuration: const Duration(seconds: 60),
+      );
+      if (picked != null) {
+        setState(() {
+          _newVideoFile = picked;
+          _videoUrl = null;
+          _clearExistingVideo = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to select video: $e')),
+        );
+      }
+    }
+  }
+
+  void _showVideoUrlDialog() {
+    final controller = TextEditingController(text: _videoUrl ?? '');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Paste Video URL (MP4 / WebM)'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            hintText: 'https://example.com/item-reel.mp4',
+            prefixIcon: Icon(Icons.link_rounded),
+          ),
+          keyboardType: TextInputType.url,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final url = controller.text.trim();
+              if (url.isNotEmpty) {
+                setState(() {
+                  _videoUrl = url;
+                  _newVideoFile = null;
+                  _clearExistingVideo = false;
+                });
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('Attach Video'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showVideoSourceDialog() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.video_library_outlined, color: AppConstants.primaryColor),
+              title: const Text('Choose Video from Gallery'),
+              subtitle: const Text('MP4 / MOV clip (up to 60s)'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickVideo(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.videocam_outlined, color: AppConstants.primaryColor),
+              title: const Text('Record Video with Camera'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickVideo(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.link_rounded, color: AppConstants.secondaryColor),
+              title: const Text('Paste Direct Video URL'),
+              subtitle: const Text('Great for Spark free plan or large HD reels'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showVideoUrlDialog();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_existingImageUrls.isEmpty && _newImages.isEmpty) {
+    final hasVideo = _newVideoFile != null || (_videoUrl != null && _videoUrl!.trim().isNotEmpty);
+    if (_existingImageUrls.isEmpty && _newImages.isEmpty && !hasVideo) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please add at least one photo of your item'),
+          content: Text('Please add at least one photo or video of your item'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -166,6 +272,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         category: _selectedCategory,
         images: _existingImageUrls,
         newImages: _newImages,
+        newVideoFile: _newVideoFile,
+        videoUrl: _videoUrl,
+        clearVideo: _clearExistingVideo,
       );
     } else {
       success = await listingProvider.createListing(
@@ -175,6 +284,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         price: price,
         category: _selectedCategory,
         images: _newImages,
+        videoFile: _newVideoFile,
+        videoUrl: _videoUrl,
       );
     }
 
@@ -364,6 +475,92 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 20),
+
+                // Video Reel Picker Section
+                const Text(
+                  'TikTok Video Reel (Optional 🎬)',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Add a short product video from your device or attach an MP4 link',
+                  style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                ),
+                const SizedBox(height: 10),
+                if (_newVideoFile != null || (_videoUrl != null && _videoUrl!.isNotEmpty))
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppConstants.primaryColor.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppConstants.primaryColor.withOpacity(0.35)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: const BoxDecoration(
+                            color: AppConstants.primaryColor,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Video Reel Attached',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _newVideoFile?.name ?? _videoUrl ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 20),
+                          tooltip: 'Change Video',
+                          onPressed: _showVideoSourceDialog,
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, color: Colors.redAccent),
+                          tooltip: 'Remove Video',
+                          onPressed: () {
+                            setState(() {
+                              _newVideoFile = null;
+                              _videoUrl = null;
+                              _clearExistingVideo = true;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      side: BorderSide(color: AppConstants.primaryColor.withOpacity(0.45)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.video_call_rounded, color: AppConstants.primaryColor),
+                    label: const Text(
+                      'Add Video Reel (Upload or Link)',
+                      style: TextStyle(fontWeight: FontWeight.w600, color: AppConstants.primaryColor),
+                    ),
+                    onPressed: _showVideoSourceDialog,
+                  ),
                 const SizedBox(height: 24),
 
                 // Title

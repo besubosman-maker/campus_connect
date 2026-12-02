@@ -102,24 +102,13 @@ class ListingService {
     }
   }
 
-  /// Helper to upload an image to real cloud hosting (ImgBB) or Firebase Storage,
-  /// with automatic fallback to Base64 data URI if offline.
-  Future<String> _uploadImageToStorage({
+  /// Shared helper to upload a binary file to Firebase Storage (with fallback bucket).
+  Future<String?> _uploadToFirebaseStorage({
     required String path,
     required XFile file,
+    required String contentType,
   }) async {
-    // 1. Upload to free real cloud hosting (ImgBB) for permanent public CDN URL
-    try {
-      final cloudUrl = await CloudImageService.uploadImage(file);
-      if (cloudUrl.startsWith('http://') || cloudUrl.startsWith('https://')) {
-        return cloudUrl;
-      }
-    } catch (e) {
-      debugPrint('CloudImageService attempt notice: $e');
-    }
-
-    // 2. Try Firebase Storage if active
-    final metadata = SettableMetadata(contentType: 'image/jpeg');
+    final metadata = SettableMetadata(contentType: contentType);
     try {
       final storageRef = _storage.ref().child(path);
       if (kIsWeb) {
@@ -148,6 +137,32 @@ class ListingService {
         } catch (_) {}
       }
     } catch (_) {}
+    return null;
+  }
+
+  /// Helper to upload an image to real cloud hosting (ImgBB) or Firebase Storage,
+  /// with automatic fallback to Base64 data URI if offline.
+  Future<String> _uploadImageToStorage({
+    required String path,
+    required XFile file,
+  }) async {
+    // 1. Upload to free real cloud hosting (ImgBB) for permanent public CDN URL
+    try {
+      final cloudUrl = await CloudImageService.uploadImage(file);
+      if (cloudUrl.startsWith('http://') || cloudUrl.startsWith('https://')) {
+        return cloudUrl;
+      }
+    } catch (e) {
+      debugPrint('CloudImageService attempt notice: $e');
+    }
+
+    // 2. Try Firebase Storage if active
+    final storageUrl = await _uploadToFirebaseStorage(
+      path: path,
+      file: file,
+      contentType: 'image/jpeg',
+    );
+    if (storageUrl != null) return storageUrl;
 
     // 3. Fallback: Base64 Data URI in Firestore
     final bytes = await file.readAsBytes();
@@ -155,7 +170,31 @@ class ListingService {
     return 'data:image/jpeg;base64,$base64String';
   }
 
-  /// Create a new listing with uploaded images and generated search keywords.
+  /// Helper to upload a short video reel to Firebase Storage,
+  /// with a compact Base64 fallback (<= 700 KB) when running on Spark plan without Storage.
+  Future<String> _uploadVideoToStorage({
+    required String path,
+    required XFile file,
+  }) async {
+    final storageUrl = await _uploadToFirebaseStorage(
+      path: path,
+      file: file,
+      contentType: 'video/mp4',
+    );
+    if (storageUrl != null) return storageUrl;
+
+    final bytes = await file.readAsBytes();
+    const maxInlineBytes = 700 * 1024;
+    if (bytes.length > maxInlineBytes) {
+      throw Exception(
+        'Video is ${(bytes.length / (1024 * 1024)).toStringAsFixed(1)} MB, and Firebase Storage is not enabled. Pick a clip under 700 KB or paste a direct MP4 link.',
+      );
+    }
+    final base64String = base64Encode(bytes);
+    return 'data:video/mp4;base64,$base64String';
+  }
+
+  /// Create a new listing with uploaded media and generated search keywords.
   Future<ListingModel> createListing({
     required String sellerId,
     required String title,
@@ -163,11 +202,13 @@ class ListingService {
     required double price,
     required String category,
     required List<XFile> imageFiles,
+    XFile? videoFile,
+    String? videoUrl,
   }) async {
     final docRef = _listingsRef.doc();
     final listingId = docRef.id;
 
-    // Upload images to Firebase Storage
+    // Upload images
     final List<String> imageUrls = [];
     for (int i = 0; i < imageFiles.length; i++) {
       final file = imageFiles[i];
@@ -177,6 +218,16 @@ class ListingService {
         file: file,
       );
       imageUrls.add(url);
+    }
+
+    String? resolvedVideoUrl =
+        (videoUrl != null && videoUrl.trim().isNotEmpty) ? videoUrl.trim() : null;
+    if (videoFile != null) {
+      final videoId = _uuid.v4();
+      resolvedVideoUrl = await _uploadVideoToStorage(
+        path: 'listings/$listingId/reel_$videoId.mp4',
+        file: videoFile,
+      );
     }
 
     final searchKeywords = ListingModel.generateKeywords(title, category);
@@ -189,6 +240,7 @@ class ListingService {
       price: price,
       category: category,
       images: imageUrls,
+      videoUrl: resolvedVideoUrl,
       status: 'available',
       createdAt: DateTime.now(),
       searchKeywords: searchKeywords,
@@ -207,6 +259,9 @@ class ListingService {
     required String category,
     required List<String> images,
     List<XFile>? newImageFiles,
+    XFile? newVideoFile,
+    String? videoUrl,
+    bool clearVideo = false,
   }) async {
     List<String> finalImages = List<String>.from(images);
 
@@ -222,16 +277,32 @@ class ListingService {
       }
     }
 
+    String? resolvedVideoUrl = clearVideo
+        ? null
+        : ((videoUrl != null && videoUrl.trim().isNotEmpty) ? videoUrl.trim() : null);
+    if (newVideoFile != null) {
+      final videoId = _uuid.v4();
+      resolvedVideoUrl = await _uploadVideoToStorage(
+        path: 'listings/$id/reel_$videoId.mp4',
+        file: newVideoFile,
+      );
+    }
+
     final searchKeywords = ListingModel.generateKeywords(title, category);
 
-    await _listingsRef.doc(id).update({
+    final Map<String, dynamic> updates = {
       'title': title.trim(),
       'description': description.trim(),
       'price': price,
       'category': category,
       'images': finalImages,
       'searchKeywords': searchKeywords,
-    });
+    };
+    if (clearVideo || resolvedVideoUrl != null) {
+      updates['videoUrl'] = resolvedVideoUrl;
+    }
+
+    await _listingsRef.doc(id).update(updates);
   }
 
   /// Update status of a listing (e.g. 'available' or 'sold').

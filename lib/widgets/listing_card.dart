@@ -90,6 +90,17 @@ class _ListingCardState extends State<ListingCard> {
                           child: const Icon(Icons.broken_image_rounded, size: 36, color: Colors.grey),
                         ),
                       )
+                    else if (listing.hasVideo)
+                      Container(
+                        color: const Color(0xFF0F172A),
+                        child: const Center(
+                          child: Icon(
+                            Icons.play_circle_fill_rounded,
+                            size: 48,
+                            color: AppConstants.secondaryColor,
+                          ),
+                        ),
+                      )
                     else
                       Container(
                         color: isDark ? const Color(0xFF0F172A) : Colors.grey[100],
@@ -148,6 +159,35 @@ class _ListingCardState extends State<ListingCard> {
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 0.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                    // Video Reel Pill Badge
+                    if (listing.hasVideo)
+                      Positioned(
+                        top: listing.isBoostedActive ? 34 : 8,
+                        left: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.68),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.play_arrow_rounded, size: 12, color: AppConstants.secondaryColor),
+                              SizedBox(width: 2),
+                              Text(
+                                'REEL',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ],

@@ -109,6 +109,13 @@ void main() {
     );
 
     expect(expiredItem.isBoostedActive, isFalse);
+    expect(expiredItem.hasVideo, isFalse);
+
+    final videoItem = expiredItem.copyWith(
+      videoUrl: 'https://example.com/reel.mp4',
+    );
+    expect(videoItem.hasVideo, isTrue);
+    expect(videoItem.toMap()['videoUrl'], 'https://example.com/reel.mp4');
   });
 
   test('LocaleProvider translates correctly between English and Amharic', () {

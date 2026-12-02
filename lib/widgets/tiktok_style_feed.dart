@@ -14,6 +14,7 @@ import '../screens/chat/chat_screen.dart';
 import '../screens/listing/listing_detail_screen.dart';
 import '../screens/listing/make_offer_dialog.dart';
 import 'app_image_helper.dart';
+import 'tiktok_video_player.dart';
 
 class TikTokStyleFeed extends StatefulWidget {
   final VoidCallback onToggleToGrid;
@@ -413,23 +414,29 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
     final isFavorite = currentUser != null && currentUser.favorites.contains(listing.id);
     _isLiked = isFavorite;
 
+    final totalSlides = (listing.hasVideo ? 1 : 0) + listing.images.length;
+
     return GestureDetector(
       onDoubleTapDown: _triggerDoubleTapLike,
       onDoubleTap: () {},
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. Full-Bleed Media (Images)
-          if (listing.images.isNotEmpty)
+          // 1. Full-Bleed Media (Video Reel + Photos)
+          if (totalSlides > 0)
             PageView.builder(
               controller: _imageSliderController,
-              itemCount: listing.images.length,
+              itemCount: totalSlides,
               onPageChanged: (idx) {
                 setState(() {
                   _currentImageIndex = idx;
                 });
               },
-              itemBuilder: (context, imgIdx) {
+              itemBuilder: (context, slideIdx) {
+                if (listing.hasVideo && slideIdx == 0) {
+                  return TikTokVideoPlayer(videoUrl: listing.videoUrl!);
+                }
+                final imgIdx = listing.hasVideo ? slideIdx - 1 : slideIdx;
                 return AppImageHelper.buildImage(
                   imageUrl: listing.images[imgIdx],
                   fit: BoxFit.cover,
@@ -471,8 +478,8 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
             ),
           ),
 
-          // 3. Multi-image indicator dots (if listing has multiple photos)
-          if (listing.images.length > 1)
+          // 3. Multi-slide indicator dots (video + photos)
+          if (totalSlides > 1)
             Positioned(
               top: MediaQuery.of(context).padding.top + 75,
               left: 0,
@@ -480,7 +487,7 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
-                  listing.images.length,
+                  totalSlides,
                   (dotIdx) => Container(
                     margin: const EdgeInsets.symmetric(horizontal: 2.5),
                     width: _currentImageIndex == dotIdx ? 16 : 6,

@@ -8,6 +8,7 @@ class ListingModel {
   final double price;
   final String category;
   final List<String> images;
+  final String? videoUrl;
   final String status; // 'available' or 'sold'
   final DateTime createdAt;
   final List<String> searchKeywords;
@@ -25,6 +26,7 @@ class ListingModel {
     required this.price,
     required this.category,
     required this.images,
+    this.videoUrl,
     this.status = 'available',
     required this.createdAt,
     required this.searchKeywords,
@@ -34,6 +36,7 @@ class ListingModel {
     this.sellerPhone,
   });
 
+  bool get hasVideo => videoUrl != null && videoUrl!.trim().isNotEmpty;
   bool get isAvailable => status == 'available';
   bool get isSold => status == 'sold';
   bool get isBoostedActive =>
@@ -64,6 +67,7 @@ class ListingModel {
       price: (data['price'] as num?)?.toDouble() ?? 0.0,
       category: data['category'] as String? ?? 'General',
       images: List<String>.from(data['images'] as List? ?? []),
+      videoUrl: data['videoUrl'] as String?,
       status: data['status'] as String? ?? 'available',
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       searchKeywords: List<String>.from(data['searchKeywords'] as List? ?? []),
@@ -82,6 +86,7 @@ class ListingModel {
       'price': price,
       'category': category,
       'images': images,
+      'videoUrl': videoUrl,
       'status': status,
       'createdAt': Timestamp.fromDate(createdAt),
       'searchKeywords': searchKeywords.isNotEmpty
@@ -102,6 +107,7 @@ class ListingModel {
     double? price,
     String? category,
     List<String>? images,
+    String? videoUrl,
     String? status,
     DateTime? createdAt,
     List<String>? searchKeywords,
@@ -118,6 +124,7 @@ class ListingModel {
       price: price ?? this.price,
       category: category ?? this.category,
       images: images ?? this.images,
+      videoUrl: videoUrl ?? this.videoUrl,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       searchKeywords: searchKeywords ?? this.searchKeywords,
