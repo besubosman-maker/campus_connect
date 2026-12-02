@@ -5,6 +5,7 @@ import '../../constants/app_constants.dart';
 import '../../models/notification_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/notification_service.dart';
+import '../../widgets/auth_required_view.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/loading_indicator.dart';
 import '../listing/listing_detail_screen.dart';
@@ -96,8 +97,10 @@ class NotificationsScreen extends StatelessWidget {
     final notificationService = NotificationService();
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(child: Text('Please log in to view notifications.')),
+      return const AuthRequiredView(
+        title: 'Notifications (ማሳወቂያዎች 🔔)',
+        message: 'Please log in to view notifications.',
+        icon: Icons.notifications_none_rounded,
       );
     }
 

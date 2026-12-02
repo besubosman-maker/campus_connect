@@ -9,6 +9,7 @@ import '../../providers/locale_provider.dart';
 import '../../services/rating_service.dart';
 import '../../widgets/app_drawer.dart';
 import '../../widgets/app_image_helper.dart';
+import '../../widgets/auth_required_view.dart';
 import '../../widgets/rating_stars.dart';
 import '../listing/my_listings_screen.dart';
 import '../order/orders_screen.dart';
@@ -29,8 +30,11 @@ class ProfileScreen extends StatelessWidget {
     final cardColor = theme.cardTheme.color ?? theme.colorScheme.surface;
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(child: Text('Please log in to view profile')),
+      return const AuthRequiredView(
+        title: 'My Profile',
+        message: 'Please log in to view profile',
+        icon: Icons.person_outline_rounded,
+        drawerTabIndex: 3,
       );
     }
 

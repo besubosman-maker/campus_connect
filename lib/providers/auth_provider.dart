@@ -56,14 +56,36 @@ class AuthProvider extends ChangeNotifier {
 
   void _listenToUserProfile(String uid) {
     _profileSubscription?.cancel();
-    _profileSubscription = _authService.getUserProfileStream(uid).listen((profile) {
-      _userModel = profile;
+    _profileSubscription = _authService.getUserProfileStream(uid).listen((profile) async {
+      if (profile != null) {
+        _userModel = profile;
+      } else if (_firebaseUser != null && _userModel == null) {
+        _userModel = await _authService.ensureUserProfile(_firebaseUser!);
+      }
       _isLoading = false;
       notifyListeners();
-    }, onError: (err) {
+    }, onError: (err) async {
+      if (_firebaseUser != null && _userModel == null) {
+        _userModel = await _authService.ensureUserProfile(_firebaseUser!);
+      }
       _isLoading = false;
       notifyListeners();
     });
+  }
+
+  /// Retries loading or creating the active Firebase user's profile.
+  Future<void> refreshProfile() async {
+    final user = _firebaseUser ?? _authService.currentUser;
+    if (user == null) return;
+    _setLoading(true);
+    try {
+      final profile = await _authService.getUserProfile(user.uid);
+      _userModel = profile ?? await _authService.ensureUserProfile(user);
+    } catch (e) {
+      debugPrint('Profile refresh notice: $e');
+    } finally {
+      _setLoading(false);
+    }
   }
 
   void clearError() {

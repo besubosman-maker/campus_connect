@@ -20,6 +20,7 @@ import '../../services/offer_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/chapa_service.dart';
 import '../../widgets/app_image_helper.dart';
+import '../../widgets/auth_required_view.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/loading_indicator.dart';
 import '../chat/chat_screen.dart';
@@ -185,8 +186,10 @@ class _OrdersScreenState extends State<OrdersScreen>
     final user = auth.userModel;
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(child: Text('Please log in to view your orders.')),
+      return const AuthRequiredView(
+        title: 'Orders & Payments (ትዕዛዞች)',
+        message: 'Please log in to view your orders.',
+        icon: Icons.shopping_bag_outlined,
       );
     }
 

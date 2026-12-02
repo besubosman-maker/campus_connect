@@ -73,22 +73,36 @@ class AuthService {
         return profile;
       }
 
-      // If doc does not exist yet (edge case), create it
-      final fallbackUser = UserModel(
-        uid: user.uid,
-        name: user.displayName ?? 'Campus Student',
-        email: user.email ?? email.trim(),
-        rating: 0.0,
-        ratingCount: 0,
-        joinedAt: DateTime.now(),
-      );
-      await _firestore.collection('users').doc(user.uid).set(fallbackUser.toMap());
-      return fallbackUser;
+      return await ensureUserProfile(user);
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     } catch (e) {
       throw Exception('Sign in error: ${e.toString()}');
     }
+  }
+
+  /// Ensures a Firestore user document exists for an authenticated Firebase user,
+  /// returning a local fallback model if Firestore is temporarily unreachable.
+  Future<UserModel> ensureUserProfile(User user) async {
+    final fallbackUser = UserModel(
+      uid: user.uid,
+      name: (user.displayName != null && user.displayName!.trim().isNotEmpty)
+          ? user.displayName!.trim()
+          : 'Community Member',
+      email: user.email ?? '',
+      rating: 0.0,
+      ratingCount: 0,
+      joinedAt: DateTime.now(),
+    );
+    try {
+      await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .set(fallbackUser.toMap(), SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('ensureUserProfile Firestore sync notice: $e');
+    }
+    return fallbackUser;
   }
 
   /// Sign out the current user.

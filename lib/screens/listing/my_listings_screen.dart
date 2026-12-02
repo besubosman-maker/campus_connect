@@ -8,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/listing_provider.dart';
 import '../../services/listing_service.dart';
 import '../../widgets/app_drawer.dart';
+import '../../widgets/auth_required_view.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/loading_indicator.dart';
 import 'create_listing_screen.dart';
@@ -44,8 +45,11 @@ class _MyListingsScreenState extends State<MyListingsScreen>
     final user = auth.userModel;
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(child: Text('Please log in to manage your listings')),
+      return const AuthRequiredView(
+        title: 'My Listings',
+        message: 'Please log in to manage your listings',
+        icon: Icons.inventory_2_outlined,
+        drawerTabIndex: 2,
       );
     }
 

@@ -9,6 +9,7 @@ import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/chat_service.dart';
 import '../../widgets/app_drawer.dart';
+import '../../widgets/auth_required_view.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/loading_indicator.dart';
 import 'chat_screen.dart';
@@ -29,8 +30,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final currentUser = auth.userModel;
 
     if (currentUser == null) {
-      return const Scaffold(
-        body: Center(child: Text('Sign in to view messages')),
+      return const AuthRequiredView(
+        title: 'Messages & Chats',
+        message: 'Sign in to view messages',
+        icon: Icons.chat_bubble_outline_rounded,
+        drawerTabIndex: 1,
       );
     }
 
