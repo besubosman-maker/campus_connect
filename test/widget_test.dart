@@ -262,11 +262,21 @@ void main() {
     expect(CloudVideoService.hasCloudinaryConfig, isFalse);
 
     await CloudVideoService.saveConfig(
-      cloudName: 'demo-cloud',
-      uploadPreset: 'unsigned_preset',
+      cloudName: ' "demo-cloud" ',
+      uploadPreset: " 'unsigned_preset' ",
       persistToFirestore: false,
     );
     expect(CloudVideoService.hasCloudinaryConfig, isTrue);
+    expect(CloudVideoService.cloudinaryCloudName, 'demo-cloud');
+    expect(CloudVideoService.cloudinaryUploadPreset, 'unsigned_preset');
+    expect(
+      CloudVideoService.explainCloudinaryError(
+        'Unknown API key',
+        cloudName: 'bad',
+        uploadPreset: 'preset',
+      ),
+      contains('Unsigned'),
+    );
     expect(
       CloudVideoService.normalizeCloudinaryUrl('http://res.cloudinary.com/demo/video/upload/reel.mp4'),
       'https://res.cloudinary.com/demo/video/upload/reel.mp4',

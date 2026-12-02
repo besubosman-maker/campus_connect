@@ -62,14 +62,91 @@ class CloudVideoService {
     }
   }
 
+  /// Strip accidental whitespace or surrounding quotes when pasting credentials.
+  static String sanitizeCredential(String raw) {
+    var cleaned = raw.trim();
+    if ((cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+        (cleaned.startsWith("'") && cleaned.endsWith("'"))) {
+      cleaned = cleaned.substring(1, cleaned.length - 1).trim();
+    }
+    return cleaned;
+  }
+
+  /// Interpret Cloudinary error messages into clear, actionable guidance.
+  static String explainCloudinaryError(
+    String rawError, {
+    required String cloudName,
+    required String uploadPreset,
+  }) {
+    final lower = rawError.toLowerCase();
+    if (lower.contains('unknown api key')) {
+      return 'Cloud Name "$cloudName" was not recognized by Cloudinary (or preset "$uploadPreset" is Signed). '
+          'In Cloudinary, copy the exact lowercase Cloud Name from the top of your Dashboard (e.g. dxyz123abc, not your API Key or Display Name), '
+          'and make sure your Upload Preset Signing Mode is set to Unsigned.';
+    }
+    if (lower.contains('upload preset not found')) {
+      return 'Cloud Name "$cloudName" matched, but Upload Preset "$uploadPreset" was not found. '
+          'Check Settings -> Upload -> Upload presets and copy the exact Preset Name.';
+    }
+    if (lower.contains('whitelisted for unsigned uploads') || lower.contains('unsigned')) {
+      return 'Upload Preset "$uploadPreset" is currently Signed. '
+          'Edit it in Cloudinary Settings -> Upload -> Upload presets and change Signing Mode to Unsigned.';
+    }
+    return 'Cloudinary rejected the upload: $rawError';
+  }
+
+  /// Verify Cloud Name and Unsigned Upload Preset before uploading a large video.
+  /// Returns `null` if verified, or an actionable error message if misconfigured.
+  static Future<String?> verifyCloudinaryConfig({
+    required String cloudName,
+    required String uploadPreset,
+  }) async {
+    final cleanCloud = sanitizeCredential(cloudName);
+    final cleanPreset = sanitizeCredential(uploadPreset);
+
+    if (cleanCloud.isEmpty || cleanPreset.isEmpty) {
+      return 'Please enter both Cloud Name and Unsigned Upload Preset.';
+    }
+    if (cleanCloud.contains(' ') || cleanCloud.contains('@') || RegExp(r'^\d+$').hasMatch(cleanCloud)) {
+      return '"$cleanCloud" does not look like a valid Cloudinary Cloud Name. '
+          'Find your exact lowercase Cloud Name in Cloudinary Dashboard (e.g. dxyz123abc), not your email or numeric API Key.';
+    }
+
+    try {
+      final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cleanCloud/video/upload');
+      final request = http.MultipartRequest('POST', uri)
+        ..fields['upload_preset'] = cleanPreset;
+      final streamed = await request.send().timeout(const Duration(seconds: 12));
+      final response = await http.Response.fromStream(streamed);
+
+      String message = response.body;
+      try {
+        final decoded = jsonDecode(response.body);
+        message = decoded['error']?['message']?.toString() ?? response.body;
+      } catch (_) {}
+
+      // When Cloud Name and Preset exist, Cloudinary rejects only because no 'file' was sent.
+      if (message.toLowerCase().contains('missing required parameter')) {
+        return null;
+      }
+      return explainCloudinaryError(
+        message,
+        cloudName: cleanCloud,
+        uploadPreset: cleanPreset,
+      );
+    } catch (e) {
+      return 'Could not reach Cloudinary to verify settings: $e';
+    }
+  }
+
   /// Save Cloudinary unsigned upload settings in memory and optionally to Firestore (admins).
   static Future<void> saveConfig({
     required String cloudName,
     required String uploadPreset,
     bool persistToFirestore = false,
   }) async {
-    cloudinaryCloudName = cloudName.trim();
-    cloudinaryUploadPreset = uploadPreset.trim();
+    cloudinaryCloudName = sanitizeCredential(cloudName);
+    cloudinaryUploadPreset = sanitizeCredential(uploadPreset);
 
     if (persistToFirestore && Firebase.apps.isNotEmpty) {
       await FirebaseFirestore.instance
@@ -156,7 +233,18 @@ class CloudVideoService {
           final parsed = jsonDecode(response.body);
           errorDetail = parsed['error']?['message']?.toString() ?? response.body;
         } catch (_) {}
-        throw Exception('Cloudinary upload failed (${response.statusCode}): $errorDetail');
+        final explained = explainCloudinaryError(
+          errorDetail,
+          cloudName: cloudinaryCloudName.trim(),
+          uploadPreset: cloudinaryUploadPreset.trim(),
+        );
+        if (response.statusCode == 400 || response.statusCode == 401) {
+          throw CloudVideoSetupRequiredException(
+            fileSize / (1024 * 1024),
+            explained,
+          );
+        }
+        throw Exception('Cloudinary upload failed (${response.statusCode}): $explained');
       }
     }
 

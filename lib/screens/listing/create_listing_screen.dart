@@ -256,7 +256,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     );
   }
 
-  Future<void> _showCloudinarySetupDialog() async {
+  Future<void> _showCloudinarySetupDialog({String? initialError}) async {
     final cloudController = TextEditingController(
       text: CloudVideoService.cloudinaryCloudName,
     );
@@ -264,94 +264,160 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       text: CloudVideoService.cloudinaryUploadPreset,
     );
     final auth = Provider.of<AuthProvider>(context, listen: false);
+    String? dialogError = initialError;
+    bool isVerifying = false;
 
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Free Video Cloud Setup'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Upload MP4 videos up to 100 MB for free (no credit card):\n'
-                '1. Create a free account at cloudinary.com\n'
-                '2. Open Settings -> Upload -> Upload presets -> Add upload preset\n'
-                '3. Set Signing Mode = Unsigned, Save, then paste below:',
-                style: TextStyle(fontSize: 12.5, height: 1.45),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: cloudController,
-                decoration: const InputDecoration(
-                  labelText: 'Cloud Name',
-                  hintText: 'e.g. dxyz123abc',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: presetController,
-                decoration: const InputDecoration(
-                  labelText: 'Unsigned Upload Preset',
-                  hintText: 'e.g. campus_videos',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final cloud = cloudController.text.trim();
-              final preset = presetController.text.trim();
-              if (cloud.isEmpty || preset.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please enter both Cloud Name and Upload Preset'),
-                    backgroundColor: Colors.orange,
-                  ),
-                );
-                return;
-              }
-              try {
-                final persistGlobal = auth.userModel?.isAdmin ?? false;
-                await CloudVideoService.saveConfig(
-                  cloudName: cloud,
-                  uploadPreset: preset,
-                  persistToFirestore: persistGlobal,
-                );
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                if (!mounted) return;
-                setState(() {});
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      persistGlobal
-                          ? 'Free Video Cloud saved for all users! Click Publish Listing now.'
-                          : 'Free Video Cloud connected! Click Publish Listing now.',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Free Video Cloud Setup'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (dialogError != null && dialogError!.isNotEmpty) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.red.shade200),
                     ),
-                    backgroundColor: Colors.green,
+                    child: Text(
+                      dialogError!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.red.shade900,
+                        height: 1.35,
+                      ),
+                    ),
                   ),
-                );
-              } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Could not save config: $e')),
-                  );
-                }
-              }
-            },
-            child: const Text('Save & Connect'),
+                  const SizedBox(height: 12),
+                ],
+                const Text(
+                  'Upload MP4 videos up to 100 MB for free (no credit card):\n'
+                  '1. Open cloudinary.com -> Programmable Media Dashboard\n'
+                  '2. Copy the exact lowercase Cloud Name (top-left, NOT API Key)\n'
+                  '3. Settings -> Upload -> Upload presets -> Add preset -> Signing Mode = Unsigned\n'
+                  '4. Paste Cloud Name and Upload Preset Name below:',
+                  style: TextStyle(fontSize: 12.5, height: 1.45),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: cloudController,
+                  enabled: !isVerifying,
+                  decoration: const InputDecoration(
+                    labelText: 'Cloud Name',
+                    hintText: 'e.g. dxyz123abc',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: presetController,
+                  enabled: !isVerifying,
+                  decoration: const InputDecoration(
+                    labelText: 'Unsigned Upload Preset',
+                    hintText: 'e.g. campus_videos',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
+          actions: [
+            if (CloudVideoService.hasCloudinaryConfig)
+              TextButton(
+                onPressed: isVerifying
+                    ? null
+                    : () async {
+                        final persistGlobal = auth.userModel?.isAdmin ?? false;
+                        await CloudVideoService.saveConfig(
+                          cloudName: '',
+                          uploadPreset: '',
+                          persistToFirestore: persistGlobal,
+                        );
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        if (!mounted) return;
+                        setState(() {});
+                      },
+                child: const Text('Clear', style: TextStyle(color: Colors.redAccent)),
+              ),
+            TextButton(
+              onPressed: isVerifying ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: isVerifying
+                  ? null
+                  : () async {
+                      final cloud = CloudVideoService.sanitizeCredential(
+                        cloudController.text,
+                      );
+                      final preset = CloudVideoService.sanitizeCredential(
+                        presetController.text,
+                      );
+                      setDialogState(() {
+                        isVerifying = true;
+                        dialogError = null;
+                      });
+
+                      final verifyError = await CloudVideoService.verifyCloudinaryConfig(
+                        cloudName: cloud,
+                        uploadPreset: preset,
+                      );
+                      if (!ctx.mounted) return;
+
+                      if (verifyError != null) {
+                        setDialogState(() {
+                          isVerifying = false;
+                          dialogError = verifyError;
+                        });
+                        return;
+                      }
+
+                      try {
+                        final persistGlobal = auth.userModel?.isAdmin ?? false;
+                        await CloudVideoService.saveConfig(
+                          cloudName: cloud,
+                          uploadPreset: preset,
+                          persistToFirestore: persistGlobal,
+                        );
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        if (!mounted) return;
+                        setState(() {});
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              persistGlobal
+                                  ? 'Verified & saved for all users! Click Publish Listing now.'
+                                  : 'Verified & connected! Click Publish Listing now.',
+                            ),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      } catch (e) {
+                        setDialogState(() {
+                          isVerifying = false;
+                          dialogError = 'Could not save config: $e';
+                        });
+                      }
+                    },
+              child: isVerifying
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Verify & Save'),
+            ),
+          ],
+        ),
       ),
     );
     cloudController.dispose();
@@ -453,7 +519,12 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         ),
       );
       Navigator.pop(context, true);
-    } else if (failureMessage != null && failureMessage.contains('Connect free Cloudinary')) {
+    } else if (failureMessage != null &&
+        (failureMessage.contains('Connect free Cloudinary') ||
+            failureMessage.contains('Unknown API key') ||
+            failureMessage.contains('not recognized by Cloudinary') ||
+            failureMessage.contains('Upload Preset') ||
+            failureMessage.contains('Signing Mode'))) {
       final cleanedMessage = failureMessage
           .replaceFirst('Failed to create listing: Exception: ', '')
           .replaceFirst('Failed to update listing: Exception: ', '');
@@ -473,9 +544,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             ElevatedButton(
               onPressed: () {
                 Navigator.pop(ctx);
-                _showCloudinarySetupDialog();
+                _showCloudinarySetupDialog(initialError: cleanedMessage);
               },
-              child: const Text('Setup Free Cloud (100 MB)'),
+              child: const Text('Fix Cloud Setup'),
             ),
           ],
         ),
