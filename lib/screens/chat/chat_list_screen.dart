@@ -59,13 +59,38 @@ class _ChatListScreenState extends State<ChatListScreen> {
           }
 
           if (snapshot.hasError) {
+            final errStr = snapshot.error.toString();
+            final isPermission = errStr.contains('permission-denied');
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24.0),
-                child: Text(
-                  'Error loading chats: ${snapshot.error}',
-                  style: const TextStyle(color: Colors.redAccent),
-                  textAlign: TextAlign.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.lock_clock_rounded, size: 48, color: Colors.orangeAccent),
+                    const SizedBox(height: 14),
+                    Text(
+                      isPermission
+                          ? 'Firestore Rules Need Publishing'
+                          : 'Could Not Load Chats',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      isPermission
+                          ? 'Your Firebase project ("campusconnect-486c9") returned permission-denied. Publish the updated firestore.rules in Firebase Console → Firestore Database → Rules.'
+                          : errStr,
+                      style: TextStyle(color: Colors.grey[500], fontSize: 13),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Retry'),
+                      onPressed: () => setState(() {}),
+                    ),
+                  ],
                 ),
               ),
             );
