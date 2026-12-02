@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 class CustomButton extends StatelessWidget {
   final String text;
+  final String? loadingText;
   final VoidCallback? onPressed;
   final bool isLoading;
   final IconData? icon;
@@ -13,6 +14,7 @@ class CustomButton extends StatelessWidget {
   const CustomButton({
     super.key,
     required this.text,
+    this.loadingText,
     required this.onPressed,
     this.isLoading = false,
     this.icon,
@@ -103,13 +105,30 @@ class CustomButton extends StatelessWidget {
           onTap: isLoading ? null : onPressed,
           child: Center(
             child: isLoading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      ),
+                      if (loadingText != null) ...[
+                        const SizedBox(width: 10),
+                        Text(
+                          loadingText!,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: textColor ?? Colors.white,
+                          ),
+                        ),
+                      ],
+                    ],
                   )
                 : Row(
                     mainAxisAlignment: MainAxisAlignment.center,

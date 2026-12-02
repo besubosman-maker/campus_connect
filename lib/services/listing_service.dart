@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 import '../models/listing_model.dart';
 import 'cloud_image_service.dart';
+import 'cloud_video_service.dart';
 
 class ListingService {
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
@@ -173,12 +174,19 @@ class ListingService {
     return 'data:image/jpeg;base64,$base64String';
   }
 
-  /// Helper to upload a short video reel to Firebase Storage,
+  /// Helper to upload a video reel to free cloud hosting (Cloudinary / Catbox) or Firebase Storage,
   /// with a compact Base64 fallback (<= 700 KB) when running on Spark plan without Storage.
   Future<String> _uploadVideoToStorage({
     required String path,
     required XFile file,
   }) async {
+    // 1. Try free cloud video hosting (Cloudinary on Web/Mobile, Catbox on Mobile/Desktop)
+    final cloudUrl = await CloudVideoService.uploadVideo(file);
+    if (cloudUrl != null && cloudUrl.isNotEmpty) {
+      return cloudUrl;
+    }
+
+    // 2. Try Firebase Storage if active
     final storageUrl = await _uploadToFirebaseStorage(
       path: path,
       file: file,
@@ -186,11 +194,13 @@ class ListingService {
     );
     if (storageUrl != null) return storageUrl;
 
+    // 3. Fallback: compact inline Base64 Data URI in Firestore (Spark free plan <= 700 KB)
     final bytes = await file.readAsBytes();
-    const maxInlineBytes = 700 * 1024;
-    if (bytes.length > maxInlineBytes) {
-      throw Exception(
-        'Video is ${(bytes.length / (1024 * 1024)).toStringAsFixed(1)} MB, and Firebase Storage is not enabled. Pick a clip under 700 KB or paste a direct MP4 link.',
+    if (bytes.length > CloudVideoService.maxSparkInlineBytes) {
+      final sizeMb = bytes.length / (1024 * 1024);
+      throw CloudVideoSetupRequiredException(
+        sizeMb,
+        'Video is ${sizeMb.toStringAsFixed(1)} MB. Connect free Cloudinary (no card) for videos up to 100 MB, paste a direct MP4 link, or pick a clip under 700 KB.',
       );
     }
     final base64String = base64Encode(bytes);

@@ -11,6 +11,7 @@ import 'package:campus_connect/models/notification_model.dart';
 import 'package:campus_connect/models/report_model.dart';
 import 'package:campus_connect/providers/locale_provider.dart';
 import 'package:campus_connect/providers/theme_provider.dart';
+import 'package:campus_connect/services/cloud_video_service.dart';
 import 'package:campus_connect/widgets/rating_stars.dart';
 
 void main() {
@@ -253,5 +254,29 @@ void main() {
     final map = report.toMap();
     expect(map['reason'], 'Counterfeit Item');
     expect(map['targetTitle'], 'Questionable Textbook');
+  });
+
+  test('CloudVideoService normalizes filenames, URLs, and config state', () async {
+    CloudVideoService.cloudinaryCloudName = '';
+    CloudVideoService.cloudinaryUploadPreset = '';
+    expect(CloudVideoService.hasCloudinaryConfig, isFalse);
+
+    await CloudVideoService.saveConfig(
+      cloudName: 'demo-cloud',
+      uploadPreset: 'unsigned_preset',
+      persistToFirestore: false,
+    );
+    expect(CloudVideoService.hasCloudinaryConfig, isTrue);
+    expect(
+      CloudVideoService.normalizeCloudinaryUrl('http://res.cloudinary.com/demo/video/upload/reel.mp4'),
+      'https://res.cloudinary.com/demo/video/upload/reel.mp4',
+    );
+    expect(CloudVideoService.sanitizeVideoFilename(''), 'campus_reel.mp4');
+    expect(CloudVideoService.sanitizeVideoFilename('phone_clip'), 'phone_clip.mp4');
+    expect(CloudVideoService.sanitizeVideoFilename('item.mov'), 'item.mov');
+
+    // Reset static state for isolation
+    CloudVideoService.cloudinaryCloudName = '';
+    CloudVideoService.cloudinaryUploadPreset = '';
   });
 }

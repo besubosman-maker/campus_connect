@@ -8,6 +8,7 @@ import '../../constants/app_constants.dart';
 import '../../models/listing_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/listing_provider.dart';
+import '../../services/cloud_video_service.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 
@@ -47,6 +48,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       _existingImageUrls = List<String>.from(listing.images);
       _videoUrl = listing.videoUrl;
     }
+    CloudVideoService.loadRemoteConfig().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -220,16 +224,138 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             ListTile(
               leading: const Icon(Icons.link_rounded, color: AppConstants.secondaryColor),
               title: const Text('Paste Direct Video URL'),
-              subtitle: const Text('Great for Spark free plan or large HD reels'),
+              subtitle: const Text('Great for large HD MP4 / WebM links'),
               onTap: () {
                 Navigator.pop(ctx);
                 _showVideoUrlDialog();
+              },
+            ),
+            ListTile(
+              leading: Icon(
+                CloudVideoService.hasCloudinaryConfig
+                    ? Icons.cloud_done_rounded
+                    : Icons.cloud_queue_rounded,
+                color: CloudVideoService.hasCloudinaryConfig
+                    ? Colors.green
+                    : AppConstants.primaryColor,
+              ),
+              title: Text(
+                CloudVideoService.hasCloudinaryConfig
+                    ? 'Free Video Cloud Connected (${CloudVideoService.cloudinaryCloudName})'
+                    : 'Connect Free Video Cloud (100 MB, No Card)',
+              ),
+              subtitle: const Text('Free Cloudinary unsigned upload preset for Web & Mobile'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showCloudinarySetupDialog();
               },
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _showCloudinarySetupDialog() async {
+    final cloudController = TextEditingController(
+      text: CloudVideoService.cloudinaryCloudName,
+    );
+    final presetController = TextEditingController(
+      text: CloudVideoService.cloudinaryUploadPreset,
+    );
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Free Video Cloud Setup'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Upload MP4 videos up to 100 MB for free (no credit card):\n'
+                '1. Create a free account at cloudinary.com\n'
+                '2. Open Settings -> Upload -> Upload presets -> Add upload preset\n'
+                '3. Set Signing Mode = Unsigned, Save, then paste below:',
+                style: TextStyle(fontSize: 12.5, height: 1.45),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: cloudController,
+                decoration: const InputDecoration(
+                  labelText: 'Cloud Name',
+                  hintText: 'e.g. dxyz123abc',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: presetController,
+                decoration: const InputDecoration(
+                  labelText: 'Unsigned Upload Preset',
+                  hintText: 'e.g. campus_videos',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final cloud = cloudController.text.trim();
+              final preset = presetController.text.trim();
+              if (cloud.isEmpty || preset.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Please enter both Cloud Name and Upload Preset'),
+                    backgroundColor: Colors.orange,
+                  ),
+                );
+                return;
+              }
+              try {
+                final persistGlobal = auth.userModel?.isAdmin ?? false;
+                await CloudVideoService.saveConfig(
+                  cloudName: cloud,
+                  uploadPreset: preset,
+                  persistToFirestore: persistGlobal,
+                );
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                if (!mounted) return;
+                setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      persistGlobal
+                          ? 'Free Video Cloud saved for all users! Click Publish Listing now.'
+                          : 'Free Video Cloud connected! Click Publish Listing now.',
+                    ),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Could not save config: $e')),
+                  );
+                }
+              }
+            },
+            child: const Text('Save & Connect'),
+          ),
+        ],
+      ),
+    );
+    cloudController.dispose();
+    presetController.dispose();
   }
 
   void _submit() async {
@@ -327,6 +453,33 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         ),
       );
       Navigator.pop(context, true);
+    } else if (failureMessage != null && failureMessage.contains('Connect free Cloudinary')) {
+      final cleanedMessage = failureMessage
+          .replaceFirst('Failed to create listing: Exception: ', '')
+          .replaceFirst('Failed to update listing: Exception: ', '');
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Video Hosting Setup Needed'),
+          content: Text(cleanedMessage),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _showVideoUrlDialog();
+              },
+              child: const Text('Paste Direct Link'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _showCloudinarySetupDialog();
+              },
+              child: const Text('Setup Free Cloud (100 MB)'),
+            ),
+          ],
+        ),
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -537,9 +690,42 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Video Reel Attached',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                              Row(
+                                children: [
+                                  const Text(
+                                    'Video Reel Attached',
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                                  ),
+                                  if (_newVideoFile != null)
+                                    FutureBuilder<int>(
+                                      future: _newVideoFile!.length(),
+                                      builder: (context, snap) {
+                                        if (!snap.hasData) return const SizedBox.shrink();
+                                        final mb = (snap.data! / (1024 * 1024)).toStringAsFixed(1);
+                                        return Padding(
+                                          padding: const EdgeInsets.only(left: 8),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppConstants.primaryColor.withOpacity(0.14),
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              '$mb MB',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppConstants.primaryColor,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                ],
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -691,6 +877,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                 // Submit Button
                 CustomButton(
                   text: isEditing ? 'Save Changes' : 'Publish Listing',
+                  loadingText: _newVideoFile != null
+                      ? 'Uploading video reel...'
+                      : 'Publishing listing...',
                   icon: isEditing ? Icons.save_rounded : Icons.cloud_upload_rounded,
                   isLoading: _isSubmitting,
                   onPressed: _submit,
