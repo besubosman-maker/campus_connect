@@ -13,6 +13,7 @@ import '../services/marketplace_extension_service.dart';
 import '../screens/chat/chat_screen.dart';
 import '../screens/listing/listing_detail_screen.dart';
 import '../screens/listing/make_offer_dialog.dart';
+import '../screens/profile/seller_profile_screen.dart';
 import 'app_image_helper.dart';
 import 'tiktok_video_player.dart';
 
@@ -533,7 +534,12 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.bottomCenter,
-                child: _buildRightActionRail(context, listing, isFavorite),
+                child: _buildRightActionRail(
+                  context,
+                  listing,
+                  isFavorite,
+                  currentUser,
+                ),
               ),
             ),
           ),
@@ -550,24 +556,41 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
     );
   }
 
+  void _openSellerProfile(BuildContext context, ListingModel listing, UserModel? seller) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SellerProfileScreen(
+          sellerId: listing.sellerId,
+          initialSeller: seller,
+        ),
+      ),
+    );
+  }
+
   Widget _buildRightActionRail(
     BuildContext context,
     ListingModel listing,
     bool isFavorite,
+    UserModel? currentUser,
   ) {
+    final effectiveSeller =
+        (currentUser != null && currentUser.uid == listing.sellerId)
+            ? currentUser
+            : _sellerUser;
+    final hasPhoto =
+        effectiveSeller?.photoUrl != null && effectiveSeller!.photoUrl!.trim().isNotEmpty;
+    final initialLetter =
+        (effectiveSeller?.name.isNotEmpty == true ? effectiveSeller!.name[0] : 'S')
+            .toUpperCase();
+    final isOwnListing = currentUser?.uid == listing.sellerId;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Seller Profile Avatar with circular badge
+        // Seller Profile Avatar (opens SellerProfileScreen - or own storefront profile)
         GestureDetector(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ListingDetailScreen(listingId: listing.id),
-              ),
-            );
-          },
+          onTap: () => _openSellerProfile(context, listing, effectiveSeller),
           child: Stack(
             alignment: Alignment.bottomCenter,
             children: [
@@ -581,21 +604,35 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
                 child: CircleAvatar(
                   radius: 20,
                   backgroundColor: AppConstants.primaryColor,
-                  child: Text(
-                    (_sellerUser?.name.isNotEmpty == true ? _sellerUser!.name[0] : 'S').toUpperCase(),
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16),
-                  ),
+                  backgroundImage: hasPhoto
+                      ? AppImageHelper.getImageProvider(effectiveSeller.photoUrl!)
+                      : null,
+                  child: !hasPhoto
+                      ? Text(
+                          initialLetter,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            fontSize: 16,
+                          ),
+                        )
+                      : null,
                 ),
               ),
               Positioned(
                 bottom: 0,
                 child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(
-                    color: Colors.redAccent,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    color: isOwnListing ? AppConstants.primaryColor : Colors.redAccent,
                     shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1),
                   ),
-                  child: const Icon(Icons.add, color: Colors.white, size: 12),
+                  child: Icon(
+                    isOwnListing ? Icons.person_rounded : Icons.storefront_rounded,
+                    color: Colors.white,
+                    size: 11,
+                  ),
                 ),
               ),
             ],
@@ -812,39 +849,42 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Seller handle & verification
-        Row(
-          children: [
-            Text(
-              '@${_sellerUser?.name.replaceAll(" ", "").toLowerCase() ?? "seller"}',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-                shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
-              ),
-            ),
-            const SizedBox(width: 6),
-            if (_sellerUser?.isIdVerified == true || _sellerUser?.isVerifiedSeller == true)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF059669),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.verified, size: 11, color: Colors.white),
-                    SizedBox(width: 3),
-                    Text(
-                      'Verified 🛡️',
-                      style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
-                    ),
-                  ],
+        // Seller handle & verification (tap to open seller profile)
+        GestureDetector(
+          onTap: () => _openSellerProfile(context, listing, _sellerUser),
+          child: Row(
+            children: [
+              Text(
+                '@${_sellerUser?.name.replaceAll(" ", "").toLowerCase() ?? "seller"}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                  shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
                 ),
               ),
-          ],
+              const SizedBox(width: 6),
+              if (_sellerUser?.isIdVerified == true || _sellerUser?.isVerifiedSeller == true)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF059669),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.verified, size: 11, color: Colors.white),
+                      SizedBox(width: 3),
+                      Text(
+                        'Verified 🛡️',
+                        style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
 
         const SizedBox(height: 6),
