@@ -297,18 +297,20 @@ class _TikTokStyleFeedState extends State<TikTokStyleFeed>
     required VoidCallback onTap,
   }) {
     return Container(
+      width: 40,
+      height: 40,
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.55),
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white.withOpacity(0.2)),
       ),
       child: IconButton(
+        padding: EdgeInsets.zero,
         icon: icon != null
             ? Icon(icon, color: Colors.white, size: 20)
-            : Text(text ?? '', style: const TextStyle(fontSize: 14)),
+            : Text(text ?? '', style: const TextStyle(fontSize: 15)),
         tooltip: tooltip,
         onPressed: onTap,
-        visualDensity: VisualDensity.compact,
       ),
     );
   }
@@ -481,7 +483,7 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
           // 3. Multi-slide indicator dots (video + photos)
           if (totalSlides > 1)
             Positioned(
-              top: MediaQuery.of(context).padding.top + 75,
+              top: MediaQuery.of(context).padding.top + 114,
               left: 0,
               right: 0,
               child: Row(
@@ -521,18 +523,26 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
               ),
             ),
 
-          // 5. Right Action Sidebar (TikTok Iconic Action Rail)
+          // 5. Right Action Sidebar (Bounded below top overlay so it never collides with header)
           Positioned(
-            right: 12,
-            bottom: 30,
-            child: _buildRightActionRail(context, listing, isFavorite),
+            top: MediaQuery.of(context).padding.top + 104,
+            bottom: 16,
+            right: 10,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.bottomCenter,
+                child: _buildRightActionRail(context, listing, isFavorite),
+              ),
+            ),
           ),
 
-          // 6. Bottom Information Card (Left-Aligned overlay)
+          // 6. Bottom Information Card (Left-Aligned overlay cleanly separated from rail & nav bar)
           Positioned(
             left: 14,
-            right: 86,
-            bottom: 26,
+            right: 78,
+            bottom: 16,
             child: _buildBottomInfoCard(context, listing, currencyFormatter),
           ),
         ],
@@ -562,18 +572,18 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
             alignment: Alignment.bottomCenter,
             children: [
               Container(
-                margin: const EdgeInsets.only(bottom: 8),
+                margin: const EdgeInsets.only(bottom: 7),
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(color: AppConstants.secondaryColor, width: 2),
                 ),
                 child: CircleAvatar(
-                  radius: 23,
+                  radius: 20,
                   backgroundColor: AppConstants.primaryColor,
                   child: Text(
                     (_sellerUser?.name.isNotEmpty == true ? _sellerUser!.name[0] : 'S').toUpperCase(),
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 18),
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16),
                   ),
                 ),
               ),
@@ -585,14 +595,14 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
                     color: Colors.redAccent,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.add, color: Colors.white, size: 13),
+                  child: const Icon(Icons.add, color: Colors.white, size: 12),
                 ),
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
 
         // ❤️ Like / Favorite Button
         _buildRailButton(
@@ -616,7 +626,7 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
           },
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
 
         // 💬 Direct Bargain Chat
         _buildRailButton(
@@ -650,7 +660,7 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
           },
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
 
         // 🤝 Make Offer / Bargain Sheet
         _buildRailButton(
@@ -686,7 +696,7 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
           },
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
 
         // 📞 One-Tap Phone Call
         if (listing.sellerPhone != null && listing.sellerPhone!.isNotEmpty) ...[
@@ -696,7 +706,7 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
             label: 'Call',
             onTap: () => MarketplaceExtensionService().launchPhoneCall(listing.sellerPhone!),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
         ],
 
         // ✈️ Telegram Quick Connect
@@ -707,7 +717,7 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
             label: 'Telegram',
             onTap: () => MarketplaceExtensionService().launchTelegram(listing.sellerTelegram!),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
         ],
 
         // 📤 Share to Socials / Friends
@@ -728,14 +738,14 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
           },
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
 
         // 🎵 Spinning TikTok Vinyl Disc Motif
         RotationTransition(
           turns: widget.discAnimation,
           child: Container(
-            width: 44,
-            height: 44,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: const Color(0xFF1E293B),
@@ -748,7 +758,7 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
               ],
             ),
             child: const Center(
-              child: Text('🇪🇹', style: TextStyle(fontSize: 18)),
+              child: Text('🇪🇹', style: TextStyle(fontSize: 16)),
             ),
           ),
         ),
@@ -768,15 +778,15 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.4),
+              color: Colors.black.withOpacity(0.42),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white.withOpacity(0.18)),
             ),
-            child: Icon(icon, color: iconColor, size: 24),
+            child: Icon(icon, color: iconColor, size: 22),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
             label,
             style: const TextStyle(
@@ -839,43 +849,26 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
 
         const SizedBox(height: 6),
 
-        // Item Title with Category chip
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                listing.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.18),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                listing.category,
-                style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
+        // Item Title
+        Text(
+          listing.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+            shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+          ),
         ),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
 
-        // Prominent Price Tag + VIP Badge
+        // Prominent Price Tag + Category + VIP Badge
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 8,
+          runSpacing: 6,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -892,10 +885,21 @@ class _TikTokListingCardState extends State<_TikTokListingCard>
                 currencyFormatter.format(listing.price),
                 style: const TextStyle(
                   color: Colors.black,
-                  fontSize: 16,
+                  fontSize: 15.5,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -0.3,
                 ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.18),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                listing.category,
+                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ),
             if (listing.isBoostedActive)

@@ -192,23 +192,45 @@ class _TikTokVideoPlayerState extends State<TikTokVideoPlayer> {
                 ),
               ),
 
-            // Mute / Unmute Button
+            // Mute / Unmute Button (top-left on full-screen TikTok feed to avoid right action rail)
             Positioned(
               top: widget.compactControls
                   ? 12
-                  : MediaQuery.of(context).padding.top + 96,
-              right: 12,
-              child: Material(
-                color: Colors.black.withOpacity(0.55),
-                shape: const CircleBorder(),
-                child: IconButton(
-                  icon: Icon(
-                    _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                    color: Colors.white,
-                    size: 20,
+                  : MediaQuery.of(context).padding.top + 104,
+              left: widget.compactControls ? null : 12,
+              right: widget.compactControls ? 12 : null,
+              child: GestureDetector(
+                onTap: _toggleMute,
+                child: Container(
+                  padding: widget.compactControls
+                      ? const EdgeInsets.all(8)
+                      : const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.55),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white.withOpacity(0.22)),
                   ),
-                  tooltip: _isMuted ? 'Unmute Video' : 'Mute Video',
-                  onPressed: _toggleMute,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                      if (!widget.compactControls) ...[
+                        const SizedBox(width: 5),
+                        Text(
+                          _isMuted ? 'Muted' : 'Sound',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ),

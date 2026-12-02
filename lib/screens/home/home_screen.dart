@@ -101,11 +101,20 @@ class _HomeScreenState extends State<HomeScreen> {
             : Stream.value(0),
         builder: (context, unreadSnapshot) {
           final unreadCount = unreadSnapshot.data ?? 0;
+          final navSelectedIndex =
+              _currentTabIndex >= 2 ? _currentTabIndex + 1 : _currentTabIndex;
           return NavigationBar(
-            selectedIndex: _currentTabIndex,
-            onDestinationSelected: (index) {
+            selectedIndex: navSelectedIndex,
+            onDestinationSelected: (navIndex) {
+              if (navIndex == 2) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const CreateListingScreen()),
+                );
+                return;
+              }
               setState(() {
-                _currentTabIndex = index;
+                _currentTabIndex = navIndex > 2 ? navIndex - 1 : navIndex;
               });
             },
             elevation: 4,
@@ -117,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _isTikTokMode ? Icons.movie_filter_rounded : Icons.storefront,
                   color: AppConstants.primaryColor,
                 ),
-                label: _isTikTokMode ? 'TikTok Feed' : locale.tr('browse'),
+                label: _isTikTokMode ? 'Feed' : locale.tr('browse'),
               ),
               NavigationDestination(
                 icon: Badge(
@@ -135,6 +144,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 label: locale.tr('chats'),
               ),
               NavigationDestination(
+                icon: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [AppConstants.primaryColor, Color(0xFF2563EB)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.add_rounded, color: Colors.white, size: 22),
+                ),
+                label: locale.tr('sell_item'),
+              ),
+              NavigationDestination(
                 icon: const Icon(Icons.inventory_2_outlined),
                 selectedIcon: const Icon(Icons.inventory_2_rounded, color: AppConstants.primaryColor),
                 label: locale.tr('my_listings'),
@@ -148,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
       ),
-      floatingActionButton: _currentTabIndex == 0
+      floatingActionButton: (_currentTabIndex == 0 && !_isTikTokMode)
           ? FloatingActionButton.extended(
               onPressed: () {
                 Navigator.push(
