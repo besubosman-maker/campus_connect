@@ -218,12 +218,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       alignment: Alignment.bottomCenter,
                       children: [
                         Container(
-                          height: 168,
-                          margin: const EdgeInsets.only(bottom: 34),
+                          margin: const EdgeInsets.only(bottom: 28),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(22),
                             border: Border.all(
-                              color: AppConstants.secondaryColor.withOpacity(0.4),
+                              color: AppConstants.secondaryColor.withOpacity(0.45),
                               width: 1.5,
                             ),
                             boxShadow: [
@@ -235,52 +234,55 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
                           clipBehavior: Clip.antiAlias,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Image.asset(
-                                'assets/images/ethioconnect_hero.jpg',
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Container(
-                                  decoration: const BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [Color(0xFF0F172A), Color(0xFF1E3A8A)],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
+                          child: AspectRatio(
+                            aspectRatio: 16 / 9,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.asset(
+                                  'assets/images/ethioconnect_hero.jpg',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => Container(
+                                    decoration: const BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [Color(0xFF0F172A), Color(0xFF1E3A8A)],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.transparent,
-                                      Colors.black.withOpacity(0.45),
-                                    ],
-                                    stops: const [0.45, 1.0],
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.transparent,
+                                        Colors.black.withOpacity(0.32),
+                                      ],
+                                      stops: const [0.65, 1.0],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                         Container(
-                          width: 72,
-                          height: 72,
+                          width: 58,
+                          height: 58,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: AppConstants.secondaryColor,
-                              width: 2.2,
+                              width: 2,
                             ),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withOpacity(0.35),
-                                blurRadius: 14,
-                                offset: const Offset(0, 5),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
                               ),
                             ],
                           ),
@@ -292,7 +294,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               color: AppConstants.primaryColor,
                               child: const Icon(
                                 Icons.storefront_rounded,
-                                size: 36,
+                                size: 30,
                                 color: Colors.white,
                               ),
                             ),
