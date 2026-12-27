@@ -9,6 +9,7 @@ import '../../models/message_model.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/chat_service.dart';
+import '../../services/voice_audio_service.dart';
 import '../../widgets/chat_bubble.dart';
 import '../../widgets/loading_indicator.dart';
 import '../../widgets/report_dialog.dart';
@@ -200,6 +201,23 @@ class _ChatScreenState extends State<ChatScreen> {
     final currentUser = auth.userModel;
     if (currentUser == null) return;
 
+    int recordedSeconds = 0;
+    bool isStarting = true;
+    bool isRecording = false;
+    bool isUploading = false;
+    bool didStartInit = false;
+    String? micError;
+    Timer? recordingTimer;
+    String selectedPreset = '';
+
+    final presets = [
+      'ዋጋው ይቀነሳል? (Can you lower the price?)',
+      'የት እንገናኝ? (Where can we meet on campus?)',
+      'አሁን ይገኛል? (Is it available right now?)',
+      'በቴሌብር ልላክ? (Can I pay via Telebirr?)',
+      'እቃውን አይቼ እወስዳለሁ (I will inspect it first)',
+    ];
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -207,28 +225,53 @@ class _ChatScreenState extends State<ChatScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        int recordedSeconds = 0;
-        bool isRecording = true;
-        Timer? recordingTimer;
-        String selectedPreset = '';
-
-        final presets = [
-          'ዋጋው ይቀነሳል? (Can you lower the price?)',
-          'የት እንገናኝ? (Where can we meet on campus?)',
-          'አሁን ይገኛል? (Is it available right now?)',
-          'በቴሌብር ልላክ? (Can I pay via Telebirr?)',
-          'እቃውን አይቼ እወስዳለሁ (I will inspect it first)',
-        ];
+        Future<void> beginMic(StateSetter setSheetState) async {
+          setSheetState(() {
+            isStarting = true;
+            isRecording = false;
+            micError = null;
+            recordedSeconds = 0;
+          });
+          try {
+            await VoiceAudioService.startRecording();
+            if (!ctx.mounted) {
+              await VoiceAudioService.cancelRecording();
+              return;
+            }
+            recordingTimer?.cancel();
+            recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+              if (!ctx.mounted || !isRecording) return;
+              setSheetState(() {
+                recordedSeconds++;
+              });
+              if (recordedSeconds >= 45) {
+                recordingTimer?.cancel();
+              }
+            });
+            setSheetState(() {
+              isStarting = false;
+              isRecording = true;
+            });
+          } catch (e) {
+            if (!ctx.mounted) return;
+            setSheetState(() {
+              isStarting = false;
+              isRecording = false;
+              micError = e.toString().replaceFirst('Exception: ', '');
+            });
+          }
+        }
 
         return StatefulBuilder(
           builder: (sheetContext, setSheetState) {
-            recordingTimer ??= Timer.periodic(const Duration(seconds: 1), (t) {
-              if (sheetContext.mounted && isRecording) {
-                setSheetState(() {
-                  recordedSeconds++;
-                });
-              }
-            });
+            if (!didStartInit) {
+              didStartInit = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (sheetContext.mounted) {
+                  beginMic(setSheetState);
+                }
+              });
+            }
 
             return SafeArea(
               child: Padding(
@@ -247,49 +290,90 @@ class _ChatScreenState extends State<ChatScreen> {
                         const Spacer(),
                         IconButton(
                           icon: const Icon(Icons.close),
-                          onPressed: () {
-                            recordingTimer?.cancel();
-                            Navigator.pop(ctx);
-                          },
+                          onPressed: isUploading
+                              ? null
+                              : () async {
+                                  recordingTimer?.cancel();
+                                  await VoiceAudioService.cancelRecording();
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                },
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
 
-                    // Recording indicator & pulsating circle
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.redAccent.withOpacity(0.08),
-                        shape: BoxShape.circle,
+                    if (micError != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Colors.red.shade200),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(Icons.mic_off_rounded, color: Colors.redAccent, size: 34),
+                            const SizedBox(height: 8),
+                            Text(
+                              micError!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.red.shade900,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: () => beginMic(setSheetState),
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Retry Microphone'),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: const BoxDecoration(
-                          color: Colors.redAccent,
+                    ] else ...[
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.redAccent.withOpacity(isRecording ? 0.14 : 0.06),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.mic, color: Colors.white, size: 36),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: isStarting ? Colors.grey : Colors.redAccent,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            isStarting ? Icons.hourglass_top_rounded : Icons.mic,
+                            color: Colors.white,
+                            size: 36,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    const Text(
-                      'Recording Voice Note...',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.redAccent,
+                      const SizedBox(height: 12),
+                      Text(
+                        isStarting
+                            ? 'Connecting Microphone...'
+                            : (isUploading
+                                ? 'Saving Audio Message...'
+                                : 'Listening & Recording...'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isStarting ? Colors.grey[700] : Colors.redAccent,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '0:${recordedSeconds.toString().padLeft(2, '0')}',
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                    ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '0:${recordedSeconds.toString().padLeft(2, '0')} / 0:45',
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                      ),
+                    ],
                     const SizedBox(height: 16),
 
-                    // Quick Amharic topic tag selector
                     const Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
@@ -315,17 +399,18 @@ class _ChatScreenState extends State<ChatScreen> {
                           selected: isSel,
                           selectedColor: AppConstants.primaryColor,
                           backgroundColor: Colors.grey.shade100,
-                          onSelected: (val) {
-                            setSheetState(() {
-                              selectedPreset = val ? preset : '';
-                            });
-                          },
+                          onSelected: isUploading
+                              ? null
+                              : (val) {
+                                  setSheetState(() {
+                                    selectedPreset = val ? preset : '';
+                                  });
+                                },
                         );
                       }).toList(),
                     ),
                     const SizedBox(height: 24),
 
-                    // Send Button
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
@@ -337,27 +422,52 @@ class _ChatScreenState extends State<ChatScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        icon: const Icon(Icons.send_rounded),
+                        icon: isUploading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.send_rounded),
                         label: Text(
-                          'Send Voice Note (0:${recordedSeconds.clamp(1, 99).toString().padLeft(2, '0')})',
+                          isUploading
+                              ? 'Sending Voice Note...'
+                              : 'Stop & Send Voice Note (0:${recordedSeconds.clamp(1, 45).toString().padLeft(2, '0')})',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                         ),
-                        onPressed: () async {
-                          recordingTimer?.cancel();
-                          Navigator.pop(ctx);
-
-                          final duration = recordedSeconds < 1 ? 3 : recordedSeconds;
-                          await _chatService.sendMediaMessage(
-                            chatId: widget.chatId,
-                            senderId: currentUser.uid,
-                            type: 'voice',
-                            mediaUrl: 'simulated_audio_note',
-                            text: selectedPreset,
-                            durationSeconds: duration,
-                          );
-
-                          _scrollToBottom();
-                        },
+                        onPressed: (!isRecording || isUploading)
+                            ? null
+                            : () async {
+                                recordingTimer?.cancel();
+                                setSheetState(() {
+                                  isRecording = false;
+                                  isUploading = true;
+                                });
+                                try {
+                                  final duration = recordedSeconds < 1 ? 1 : recordedSeconds;
+                                  final audioDataUri = await VoiceAudioService.stopRecording();
+                                  await _chatService.sendMediaMessage(
+                                    chatId: widget.chatId,
+                                    senderId: currentUser.uid,
+                                    type: 'voice',
+                                    mediaUrl: audioDataUri,
+                                    text: selectedPreset,
+                                    durationSeconds: duration,
+                                  );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  _scrollToBottom();
+                                } catch (e) {
+                                  if (!ctx.mounted) return;
+                                  setSheetState(() {
+                                    isUploading = false;
+                                    isRecording = false;
+                                    micError = e.toString().replaceFirst('Exception: ', '');
+                                  });
+                                }
+                              },
                       ),
                     ),
                   ],
@@ -367,7 +477,12 @@ class _ChatScreenState extends State<ChatScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      recordingTimer?.cancel();
+      if (!isUploading) {
+        VoiceAudioService.cancelRecording();
+      }
+    });
   }
 
   void _scrollToBottom() {

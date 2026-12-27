@@ -1,7 +1,7 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/message_model.dart';
+import '../services/voice_audio_service.dart';
 import 'app_image_helper.dart';
 
 class ChatBubble extends StatefulWidget {
@@ -21,46 +21,92 @@ class ChatBubble extends StatefulWidget {
 class _ChatBubbleState extends State<ChatBubble> {
   bool _isPlayingVoice = false;
   int _playedSeconds = 0;
-  Timer? _playbackTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    VoiceAudioService.activePlaybackMessageId.addListener(_onPlaybackOwnerChanged);
+  }
+
+  void _onPlaybackOwnerChanged() {
+    if (!mounted) return;
+    final activeId = VoiceAudioService.activePlaybackMessageId.value;
+    if (activeId != widget.message.id && _isPlayingVoice) {
+      setState(() {
+        _isPlayingVoice = false;
+        _playedSeconds = 0;
+      });
+    }
+  }
 
   @override
   void dispose() {
-    _playbackTimer?.cancel();
+    VoiceAudioService.activePlaybackMessageId.removeListener(_onPlaybackOwnerChanged);
+    if (VoiceAudioService.activePlaybackMessageId.value == widget.message.id) {
+      VoiceAudioService.stopPlayback();
+    }
     super.dispose();
   }
 
-  void _togglePlayVoice() {
+  Future<void> _togglePlayVoice() async {
     if (_isPlayingVoice) {
-      _playbackTimer?.cancel();
-      setState(() {
-        _isPlayingVoice = false;
-      });
-    } else {
-      final total = widget.message.durationSeconds ?? 5;
-      setState(() {
-        _isPlayingVoice = true;
-        _playedSeconds = 0;
-      });
-
-      _playbackTimer?.cancel();
-      _playbackTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted) {
-          timer.cancel();
-          return;
-        }
-        if (_playedSeconds >= total) {
-          timer.cancel();
-          setState(() {
-            _isPlayingVoice = false;
-            _playedSeconds = 0;
-          });
-        } else {
-          setState(() {
-            _playedSeconds++;
-          });
-        }
-      });
+      await VoiceAudioService.stopPlayback();
+      if (mounted) {
+        setState(() {
+          _isPlayingVoice = false;
+          _playedSeconds = 0;
+        });
+      }
+      return;
     }
+
+    final source = widget.message.mediaUrl;
+    if (!VoiceAudioService.isPlayableVoiceSource(source)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No audio stored on this older voice message. Record a new voice note to listen.',
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() {
+      _isPlayingVoice = true;
+      _playedSeconds = 0;
+    });
+
+    await VoiceAudioService.play(
+      messageId: widget.message.id,
+      source: source!,
+      onProgress: (sec) {
+        if (!mounted) return;
+        setState(() {
+          _playedSeconds = sec;
+        });
+      },
+      onComplete: () {
+        if (!mounted) return;
+        setState(() {
+          _isPlayingVoice = false;
+          _playedSeconds = 0;
+        });
+      },
+      onError: (msg) {
+        if (!mounted) return;
+        setState(() {
+          _isPlayingVoice = false;
+          _playedSeconds = 0;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: Colors.redAccent),
+        );
+      },
+    );
   }
 
   void _openImageViewer(BuildContext context, String imageUrl) {

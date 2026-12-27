@@ -12,6 +12,7 @@ import 'package:campus_connect/models/report_model.dart';
 import 'package:campus_connect/providers/locale_provider.dart';
 import 'package:campus_connect/providers/theme_provider.dart';
 import 'package:campus_connect/services/cloud_video_service.dart';
+import 'package:campus_connect/services/voice_audio_service.dart';
 import 'package:campus_connect/widgets/rating_stars.dart';
 
 void main() {
@@ -288,5 +289,14 @@ void main() {
     // Reset static state for isolation
     CloudVideoService.cloudinaryCloudName = '';
     CloudVideoService.cloudinaryUploadPreset = '';
+  });
+
+  test('VoiceAudioService validates real audio sources vs legacy placeholder', () {
+    expect(VoiceAudioService.isPlayableVoiceSource(null), isFalse);
+    expect(VoiceAudioService.isPlayableVoiceSource(''), isFalse);
+    expect(VoiceAudioService.isPlayableVoiceSource('simulated_audio_note'), isFalse);
+    expect(VoiceAudioService.isPlayableVoiceSource('data:audio/mp4;base64,AAAA'), isTrue);
+    expect(VoiceAudioService.isPlayableVoiceSource('data:audio/webm;base64,AAAA'), isTrue);
+    expect(VoiceAudioService.isPlayableVoiceSource('https://example.com/note.m4a'), isTrue);
   });
 }
